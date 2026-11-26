@@ -13,7 +13,7 @@ Logic Schedule es un proyecto académico desarrollado en Prolog que busca genera
 
 ## Arquitectura
 
-El proyecto comenzará con un motor de generación de horarios ejecutado desde consola.
+El proyecto cuenta actualmente con un motor de generación de horarios ejecutado desde consola. También cuenta con una interfaz en consola simple para mostrar los resultados.
 
 Posteriormente se incorporarán:
 - API desarrollada en SWI-Prolog.
@@ -28,4 +28,29 @@ Posteriormente se incorporarán:
 
 ## Estado
 
-En desarrollo: configuración inicial y construcción del MVP en Prolog.
+# Hecho: 
+- MVP en prolog. 
+
+# En desarrollo: 
+- Tests
+- Búsqueda de errores
+
+## ¿Cómo probar el generador?
+
+1. Si desea introducir sus propios datos entre a prolog/dominio y cree sus propios hechos en:
+- asignaturas.pl
+- aulas.pl
+- profesores.pl 
+
+2. Desde la raíz con SWI-Prolog instalado:
+
+```bash
+swipl
+```
+
+3. Luego en SWI-Prolog:
+
+```bash
+?- [prolog/motor/salida].
+?- ejecutar.
+```
