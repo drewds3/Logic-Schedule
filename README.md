@@ -23,6 +23,9 @@ Posteriormente se incorporarán:
 ## Estructura
 
 - `prolog/`: lógica y motor de generación.
+  - `dominio/`: hechos de dominio (días, bloques, asignaturas, profesores, aulas).
+  - `motor/`: generador de horarios y salida por consola.
+  - `explicaciones/`: justificación de las asignaciones generadas.
 - `tests/`: pruebas del sistema.
 - `docs/`: documentación del proyecto.
 
@@ -31,9 +34,7 @@ Posteriormente se incorporarán:
 Hecho: 
 - MVP en prolog. 
 - Tests
-
-En desarrollo: 
-- Búsqueda de errores
+- Justificación de asignaciones
 
 ## ¿Cómo probar el generador?
 
@@ -54,6 +55,38 @@ swipl
 ```prolog
 ?- [prolog/motor/salida].
 ?- ejecutar.
+```
+
+Para ver también la **justificación** del horario (por qué se colocó cada asignatura en ese día, bloque y aula):
+
+```prolog
+?- [prolog/motor/salida].
+?- ejecutar_justificado.
+```
+
+La justificación se muestra **una vez por asignatura**, con este formato:
+
+```
+Matemáticas (matematicas)
+
+  Requisitos:
+    - Profesor asignado: prof1
+    - Disponibilidad del profesor: 6 bloque(s)
+      lunes bloque 1
+      lunes bloque 2
+      ...
+    - Frecuencia semanal requerida: 3
+
+  Elección realizada:
+    - Bloques asignados: 3 de 6 disponible(s)
+    - Profesor correcto: prof1 imparte matematicas
+    - Frecuencia cumplida: 3 de 3 requerido
+```
+
+Luego se listan las **coincidencias de día y bloque** entre asignaturas diferentes que usan aulas distintas:
+
+```
+Matemáticas (matematicas) y Programación (programacion) comparten lunes bloque 1: Matemáticas en a1, Programación en a2.
 ```
 
 ---

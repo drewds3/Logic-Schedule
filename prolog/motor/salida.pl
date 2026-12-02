@@ -9,6 +9,7 @@
 :- use_module(library(lists)).
 :- [prolog/dominio/cargar_dominio].
 :- [prolog/motor/generador].
+:- [prolog/explicaciones/justificacion].
 
 % mostrar_horario(+Asignaciones)
 %   Muestra el horario como una cuadrícula: un bloque por día y horario.
@@ -51,9 +52,20 @@ ejecutar :-
     ;   writeln('No se encontró una solución válida con los datos actuales.')
     ).
 
+% ejecutar_justificado/0
+%   Como ejecutar/0, pero además imprime la justificación de cada asignación.
+ejecutar_justificado :-
+    (   generar_horario(Asignaciones)
+    ->  mostrar_horario(Asignaciones),
+        nl,
+        justificar_horario(Asignaciones)
+    ;   writeln('No se encontró una solución válida con los datos actuales.')
+    ).
+
 % -----------------------------------------------------------------------------
 % Ejemplo de uso:
 %
 %   ?- [prolog/motor/salida].
 %   ?- ejecutar.
+%   ?- ejecutar_justificado.
 % -----------------------------------------------------------------------------
