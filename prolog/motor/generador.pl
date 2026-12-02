@@ -48,28 +48,35 @@ frecuencia_tres(A) :- asignatura(A, _, 3).
 % Por cada asignatura crea una cantidad de slots igual a su frecuencia.
 expandir_lista([], []).
 expandir_lista([A|Resto], Slots) :-
+    profesor(Profesor, A),                  % profesor único de la asignatura
     asignatura(A, _, Frecuencia),
-    findall(slot(A), between(1, Frecuencia, _), Repetidos),
+    findall(slot(A, Profesor), between(1, Frecuencia, _), Repetidos),
     expandir_lista(Resto, RestoSlots),
     append(Repetidos, RestoSlots, Slots).
 
 % asignar_slots(+Slots, +OcupadosProf, +OcupadosAula, -Asignaciones)
-%   Asigna cada slot a un (dia, bloque, aula) válido, acumulando las
-%   ocupaciones para evitar conflictos de profesor y aula.
-%   Dia y Bloque se eligen primero entre los que el profesor tiene
-%   disponibles, reduciendo drásticamente el espacio de búsqueda.
+%   Asigna cada slot a un (dia, bloque, aula) válido, eligiendo el día y el
+%   bloque de entre las opciones pre-calculadas del profesor.
 asignar_slots([], _, _, []).
-asignar_slots([slot(Asignatura)|Resto], OcupProf, OcupAula,
+asignar_slots([slot(Asignatura, Profesor)|Resto], OcupProf, OcupAula,
               [asignar(Asignatura, Profesor, Aula, Dia, Bloque)|Res]) :-
-    profesor(Profesor, Asignatura),          % profesor único de la asignatura
-    disponibilidad(Profesor, Dia, Bloque),   % solo bloques donde puede dar clase
-    aula(Aula),                              % aula disponible
+    opciones_profesor(Profesor, Opciones),
+    member(Dia-Bloque, Opciones),           % elige entre opciones válidas del profesor
+    aula(Aula),                             % aula disponible
     \+ member(ocupado(Profesor, Dia, Bloque), OcupProf),
     \+ member(ocupado(Aula, Dia, Bloque), OcupAula),
     asignar_slots(Resto,
                   [ocupado(Profesor, Dia, Bloque)|OcupProf],
                   [ocupado(Aula, Dia, Bloque)|OcupAula],
                   Res).
+
+% opciones_profesor(+Profesor, -Opciones)
+%   Opciones: lista de Dia-Bloque donde el profesor puede dar clase.
+%   Se calcula una vez y se reutiliza en cada paso del backtracking.
+opciones_profesor(Profesor, Opciones) :-
+    findall(Dia-Bloque,
+            (dia(Dia), bloque(Bloque, _, _), disponibilidad(Profesor, Dia, Bloque)),
+            Opciones).
 
 % -----------------------------------------------------------------------------
 % Ejemplo de consulta:

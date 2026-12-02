@@ -28,19 +28,20 @@ Posteriormente se incorporarán:
 
 ## Estado
 
-# Hecho: 
+Hecho: 
 - MVP en prolog. 
-
-# En desarrollo: 
 - Tests
+
+En desarrollo: 
 - Búsqueda de errores
 
 ## ¿Cómo probar el generador?
 
-1. Si desea introducir sus propios datos entre a prolog/dominio y cree sus propios hechos en:
-- asignaturas.pl
-- aulas.pl
-- profesores.pl 
+1. Si desea introducir sus propios datos, edite los archivos en `prolog/dominio/`:
+   - `asignaturas.pl` — asignaturas y frecuencia semanal (1–3)
+   - `profesores.pl` — profesores, asignatura que imparten y disponibilidad
+   - `aulas.pl` — aulas disponibles
+   - `calendario.pl` — días y bloques horarios (9:15 – 17:40)
 
 2. Desde la raíz con SWI-Prolog instalado:
 
@@ -50,7 +51,103 @@ swipl
 
 3. Luego en SWI-Prolog:
 
-```bash
+```prolog
 ?- [prolog/motor/salida].
 ?- ejecutar.
+```
+
+---
+
+## ¿Cómo ejecutar los tests?
+
+El proyecto incluye tests unitarios bajo `tests/prolog/` utilizando `plunit` (el framework de tests integrado en SWI-Prolog).
+
+### Ejecutar todos los tests
+
+Desde la consola:
+
+```bash
+swipl -q -f tests/prolog/test_generador.pl -g run_tests,halt.
+```
+
+O desde dentro de SWI-Prolog:
+
+```prolog
+?- [tests/prolog/test_generador].
+?- run_tests.
+```
+
+### Qué cubre cada test
+
+| Test | Qué verifica |
+|------|-------------|
+| `horario_se_genera_con_datos_validos` | Que se genera una solución no vacía con los datos de ejemplo |
+| `total_asignaciones_coincide_con_frecuencias` | La suma de frecuencias (3+2+2+3 = 10) |
+| `cada_asignatura_aparece_su_frecuencia` | Cada asignatura ocupa exactamente sus bloques semanales |
+| `profesor_no_conflicto_mismo_dia_bloque` | Un profesor no da dos clases al mismo tiempo |
+| `aula_no_conflicto_mismo_dia_bloque` | Un aula no alberga dos clases al mismo tiempo |
+| `todas_respetan_disponibilidad` | Ninguna asignación viola la disponibilidad del profesor |
+| `profesor_corresponde_a_asignatura` | El profesor asignado es siempre el que imparte esa asignatura |
+| `sin_solucion_cuando_disponibilidad_insuficiente` | Detecta correctamente cuando no hay solución posible |
+| `estres_12_asignaturas` | Genera horario con 12 asignaturas (25 bloques totales) |
+| `estres_frecuencias_correctas` | Frecuencias exactas bajo carga alta |
+| `conflictos_se_genera` | Genera horario aunque muchos profesores comparten bloques |
+| `conflictos_sin_colisiones` | Sin colisiones de profesor o aula en conflictos |
+| `disponibilidad_limitada_se_genera` | Resuelve un rompecabezas ajustado con disponibilidad limitada |
+| `disponibilidad_limitada_respeta_disponibilidad` | Respeta la disponibilidad restringida |
+
+---
+
+## ¿Cómo crear mis propios tests?
+
+### 1. Crear un archivo de dominio de prueba
+
+Crea un archivo `.pl` en `tests/prolog/` con los hechos de dominio para tu escenario (días, bloques, asignaturas, profesores, disponibilidad, aulas).
+
+Ejemplo: `tests/prolog/dominio_mi_caso.pl`:
+
+```prolog
+dia(lunes). dia(martes). dia(miércoles). dia(jueves). dia(viernes).
+bloque(1, "09:15", "10:35").
+bloque(2, "10:40", "12:00").
+bloque(3, "12:05", "13:25").
+bloque(4, "13:30", "14:50").
+bloque(5, "14:55", "16:15").
+bloque(6, "16:20", "17:40").
+
+asignatura(mi_asig, "Mi Asignatura", 2).
+profesor(prof1, mi_asig).
+disponibilidad(prof1, lunes, 1).
+disponibilidad(prof1, martes, 2).
+aula(a1).
+```
+
+### 2. Añadir el test al archivo `tests/prolog/test_generador.pl`
+
+Dentro de `:- begin_tests(generador). ... :- end_tests(generador).`, añade:
+
+```prolog
+% Setup para tu caso
+setup_mi_caso :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_mi_caso.pl'),
+    consult('prolog/motor/generador').
+
+test(mi_test_nombre, [setup(setup_mi_caso)]) :-
+    once(generar_horario(Asignaciones)),
+    % Aquí escribe tus aserciones, por ejemplo:
+    length(Asignaciones, Total),
+    Total =:= 2.
+```
+
+### 3. Ayudantes disponibles
+
+- `limpiar_dominio/0` — borra todos los hechos de dominio cargados previamente (evita que se acumulen entre tests).
+- `contar_asignatura(+Asignatura, +Asignaciones, -N)` — cuenta cuántas veces aparece una asignatura en el horario generado.
+- `respetar_disponibilidad(+Asignar)` — verifica que una asignación use un bloque donde el profesor tiene disponibilidad.
+
+### 4. Ejecutar tus nuevos tests
+
+```bash
+swipl -q -f tests/prolog/test_generador.pl -g run_tests,halt.
 ```
