@@ -25,9 +25,30 @@
 %   Asignaciones: lista de términos asignar(Asignatura, Profesor, Aula, Dia, Bloque).
 %   Devuelve false si no existe una solución válida con los datos cargados.
 generar_horario(Asignaciones) :-
+    validar_viabilidad, !,                   % poda previa + corte (sin backtracking)
     findall(A, asignatura(A, _, _), Asignaturas),
     expandir_asignaturas(Asignaturas, Slots),
     asignar_slots(Slots, [], [], Asignaciones).
+
+% Versión que devuelve solo la primera solución (útil para tests rápidos)
+generar_horario_rapido(Asignaciones) :-
+    once(generar_horario(Asignaciones)).
+
+% validar_viabilidad/0
+%   Falla inmediatamente si algún profesor no tiene suficientes bloques
+%   disponibles para cubrir la frecuencia de su asignatura.
+validar_viabilidad :-
+    findall(asig_prof_freq(A, P, F),
+            (asignatura(A, _, F), profesor(P, A)),
+            AsigsProfesores),
+    validar_lista(AsigsProfesores).
+
+validar_lista([]).
+validar_lista([asig_prof_freq(_A, P, F)|Resto]) :-
+    opciones_profesor(P, Opciones),
+    length(Opciones, Disponibles),
+    Disponibles >= F,
+    validar_lista(Resto).
 
 % expandir_asignaturas(+Asignaturas, -Slots)
 %   Convierte la lista de asignaturas en una lista de slots a llenar.
@@ -48,7 +69,7 @@ frecuencia_tres(A) :- asignatura(A, _, 3).
 % Por cada asignatura crea una cantidad de slots igual a su frecuencia.
 expandir_lista([], []).
 expandir_lista([A|Resto], Slots) :-
-    profesor(Profesor, A),                  % profesor único de la asignatura
+    profesor(Profesor, A),
     asignatura(A, _, Frecuencia),
     findall(slot(A, Profesor), between(1, Frecuencia, _), Repetidos),
     expandir_lista(Resto, RestoSlots),
@@ -61,8 +82,10 @@ asignar_slots([], _, _, []).
 asignar_slots([slot(Asignatura, Profesor)|Resto], OcupProf, OcupAula,
               [asignar(Asignatura, Profesor, Aula, Dia, Bloque)|Res]) :-
     opciones_profesor(Profesor, Opciones),
-    member(Dia-Bloque, Opciones),           % elige entre opciones válidas del profesor
-    aula(Aula),                             % aula disponible
+    member(Dia-Bloque, Opciones),           % solo bloques válidos del profesor
+    aula(Aula),
+    dia(Dia),                               % valida que el día exista
+    bloque(Bloque, _, _),                   % valida que el bloque exista
     \+ member(ocupado(Profesor, Dia, Bloque), OcupProf),
     \+ member(ocupado(Aula, Dia, Bloque), OcupAula),
     asignar_slots(Resto,
@@ -74,14 +97,13 @@ asignar_slots([slot(Asignatura, Profesor)|Resto], OcupProf, OcupAula,
 %   Opciones: lista de Dia-Bloque donde el profesor puede dar clase.
 %   Se calcula una vez y se reutiliza en cada paso del backtracking.
 opciones_profesor(Profesor, Opciones) :-
-    findall(Dia-Bloque,
-            (dia(Dia), bloque(Bloque, _, _), disponibilidad(Profesor, Dia, Bloque)),
-            Opciones).
+    findall(Dia-Bloque, disponibilidad(Profesor, Dia, Bloque), Opciones).
 
 % -----------------------------------------------------------------------------
-% Ejemplo de consulta:
+% Ejemplo de uso desde consola SWI-Prolog:
 %
 %   ?- [prolog/dominio/cargar_dominio].
 %   ?- [prolog/motor/generador].
-%   ?- generar_horario(H).
+%   ?- generar_horario_rapido(H). % generar horario (una sola solución)
+%   ?- generar_horario(H).        % generar horario (explora todas las soluciones)
 % -----------------------------------------------------------------------------

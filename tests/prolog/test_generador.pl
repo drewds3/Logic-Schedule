@@ -102,7 +102,7 @@ profesor_ok(asignar(Asig, Prof, _, _, _)) :-
 
 % 8. Si un profesor no tiene disponibilidad suficiente, no hay solución
 test(sin_solucion_cuando_disponibilidad_insuficiente, [setup(setup_imposible)]) :-
-    \+ generar_horario(_).
+    \+ once(generar_horario(_)).
 
 % -------------------------------------------------------------------------
 % Setup: dominio de estrés (12 asignaturas)
