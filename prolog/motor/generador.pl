@@ -1,5 +1,5 @@
 % -----------------------------------------------------------------------------
-% Motor de generación de horarios para Logic Schedule (fase 1).
+% Motor de generación de horarios para Logic Schedule (fase 3).
 %
 % Utiliza backtracking nativo de Prolog para asignar a cada asignatura los
 % bloques semanales que necesita, respetando:
@@ -8,10 +8,12 @@
 %   3. Un aula no alberga dos clases el mismo día y bloque.
 %   4. Solo se asigna en bloques donde el profesor tiene disponibilidad.
 %   5. El profesor de una asignación es el profesor único de esa asignatura.
+%   6. Dos asignaturas de un mismo año no coincidan en día y bloque.
+%   7. Dos asignaturas de un mismo año no van en bloques 3 y 4 seguidos.
 %
-% No hay grupos ni cursos/años en esta versión. Dos asignaturas diferentes
-% pueden compartir el mismo (día, bloque) si usan distinto profesor y distinto
-% aula, lo cual es válido al no haber grupos de alumnos.
+% Solo hay un único grupo por año escolar en esta versión. Por tanto, dos 
+% asignaturas diferentes pueden compartir el mismo (día, bloque) si usan 
+% distinto profesor, distinto aula y pertenecen a años distintos.
 % -----------------------------------------------------------------------------
 
 % Librería estándar de SWI-Prolog para manipular listas
@@ -28,7 +30,7 @@ generar_horario(Asignaciones) :-
     validar_viabilidad,                      % poda previa (falla rápido si imposible)
     findall(A, asignatura(A, _, _), Asignaturas),
     expandir_asignaturas(Asignaturas, Slots),
-    asignar_slots(Slots, [], [], Asignaciones).
+    asignar_slots(Slots, [], [], [], Asignaciones).
 
 % Versión que devuelve solo la primera solución (útil para tests rápidos)
 generar_horario_rapido(Asignaciones) :-
@@ -75,12 +77,13 @@ expandir_lista([A|Resto], Slots) :-
     expandir_lista(Resto, RestoSlots),
     append(Repetidos, RestoSlots, Slots).
 
-% asignar_slots(+Slots, +OcupadosProf, +OcupadosAula, -Asignaciones)
+% asignar_slots(+Slots, +OcupadosProf, +OcupadosAula, +OcupAno, -Asignaciones)
 %   Asigna cada slot a un (dia, bloque, aula) válido, eligiendo el día y el
 %   bloque de entre las opciones pre-calculadas del profesor.
-asignar_slots([], _, _, []).
-asignar_slots([slot(Asignatura, Profesor)|Resto], OcupProf, OcupAula,
+asignar_slots([], _, _, _, []).
+asignar_slots([slot(Asignatura, Profesor)|Resto], OcupProf, OcupAula, OcupAno,
               [asignar(Asignatura, Profesor, Aula, Dia, Bloque)|Res]) :-
+    anio_de(Asignatura, Anio),
     opciones_profesor(Profesor, Opciones),
     member(Dia-Bloque, Opciones),           % solo bloques válidos del profesor
     aula(Aula),
@@ -88,10 +91,25 @@ asignar_slots([slot(Asignatura, Profesor)|Resto], OcupProf, OcupAula,
     bloque(Bloque, _, _),                   % valida que el bloque exista
     \+ member(ocupado(Profesor, Dia, Bloque), OcupProf),
     \+ member(ocupado(Aula, Dia, Bloque), OcupAula),
+    \+ member(ocupado_ano(Anio, Dia, Bloque), OcupAno), % mismo año, mismo día y bloque
+    (   Bloque =:= 3                        % misma año no va en 3 y 4 seguidos
+    ->  \+ member(ocupado_ano(Anio, Dia, 4), OcupAno)
+    ;   Bloque =:= 4
+    ->  \+ member(ocupado_ano(Anio, Dia, 3), OcupAno)
+    ;   true
+    ),
     asignar_slots(Resto,
                   [ocupado(Profesor, Dia, Bloque)|OcupProf],
                   [ocupado(Aula, Dia, Bloque)|OcupAula],
+                  [ocupado_ano(Anio, Dia, Bloque)|OcupAno],
                   Res).
+
+% anio_de(+Asignatura, -Anio)
+%   Año escolar de la asignatura. Si no hay hecho anio_escolar/2, la
+%   asignatura es su propio "año" (id), de modo que no hay restricciones
+%   de año entre asignaturas que no lo definan.
+anio_de(Asignatura, Anio) :- anio_escolar(Asignatura, Anio).
+anio_de(Asignatura, Asignatura) :- \+ anio_escolar(Asignatura, _).
 
 % opciones_profesor(+Profesor, -Opciones)
 %   Opciones: lista de Dia-Bloque donde el profesor puede dar clase.

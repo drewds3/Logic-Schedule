@@ -27,7 +27,8 @@ limpiar_dominio :-
     retractall(asignatura(_,_,_)),
     retractall(profesor(_,_)),
     retractall(disponibilidad(_,_,_)),
-    retractall(aula(_)).
+    retractall(aula(_)),
+    retractall(anio_escolar(_,_)).
 
 % -------------------------------------------------------------------------
 % Setup: caso válido
@@ -167,5 +168,23 @@ test(disponibilidad_limitada_se_genera, [setup(setup_limitada)]) :-
 test(disponibilidad_limitada_respeta_disponibilidad, [setup(setup_limitada)]) :-
     once(generar_horario(Asignaciones)),
     maplist(respetar_disponibilidad, Asignaciones).
+
+% 15. Dos asignaturas del mismo año no coinciden en día y bloque
+test(mismo_ano_no_coincide_dia_bloque, [setup(setup_valido)]) :-
+    once(generar_horario(Asignaciones)),
+    \+ ( select(asignar(A1, _, _, Dia, Bloque), Asignaciones, Resto),
+         member(asignar(A2, _, _, Dia, Bloque), Resto),
+         anio_escolar(A1, Anio),
+         anio_escolar(A2, Anio),
+         A1 \= A2 ).
+
+% 16. Dos asignaturas del mismo año no van en bloques 3 y 4 seguidos mismo día
+test(mismo_ano_no_bloques_3_4_seguidos, [setup(setup_valido)]) :-
+    once(generar_horario(Asignaciones)),
+    \+ ( member(asignar(A1, _, _, Dia, 3), Asignaciones),
+         member(asignar(A2, _, _, Dia, 4), Asignaciones),
+         anio_escolar(A1, Anio),
+         anio_escolar(A2, Anio),
+         A1 \= A2 ).
 
 :- end_tests(generador).

@@ -1,5 +1,5 @@
 % -----------------------------------------------------------------------------
-% Módulo de explicaciones para Logic Schedule (fase 1).
+% Módulo de explicaciones para Logic Schedule (fase 3).
 %
 % Justificación del horario generado, organizada por asignatura. Para cada
 % una se muestran:
@@ -43,7 +43,9 @@ justificar_horario(Asignaciones) :-
     format('  2. Ningún profesor da dos clases el mismo día y bloque.~n'),
     format('  3. Ningún aula alberga dos clases el mismo día y bloque.~n'),
     format('  4. Todas las asignaciones respetan la disponibilidad del profesor.~n'),
-    format('  5. Cada profesor es el único que imparte su asignatura asignada.~n').
+    format('  5. Cada profesor es el único que imparte su asignatura asignada.~n'),
+    format('  6. Dos asignaturas de un mismo año no coinciden en día y bloque.~n'),
+    format('  7. Dos asignaturas de un mismo año no van en bloques 3 y 4 seguidos.~n').
 
 % -----------------------------------------------------------------------------
 % Agrupación por asignatura
@@ -51,15 +53,16 @@ justificar_horario(Asignaciones) :-
 
 % agrupar_por_asignatura(+Asignaciones, -Grupos)
 %   Grupos: lista de asignatura_info(Asignatura, Profesor, Nombre, Frecuencia,
-%   AsignacionesLista).
+%   Anio, AsignacionesLista).
 agrupar_por_asignatura(Asignaciones, Grupos) :-
     findall(A, (member(asignar(A, _, _, _, _), Asignaciones)), AsignaturasSinRepetir),
     list_to_set(AsignaturasSinRepetir, Asignaturas),
     maplist(agrupar_una(Asignaciones), Asignaturas, Grupos).
 
-agrupar_una(Asignaciones, A, asignatura_info(A, Profesor, Nombre, Frecuencia, ListaAsig)) :-
+agrupar_una(Asignaciones, A, asignatura_info(A, Profesor, Nombre, Frecuencia, Anio, ListaAsig)) :-
     profesor(Profesor, A),
     asignatura(A, Nombre, Frecuencia),
+    anio_de(A, Anio),
     findall(asignar(A, Profesor, Aula, Dia, Bloque),
             member(asignar(A, Profesor, Aula, Dia, Bloque), Asignaciones),
             ListaAsig).
@@ -68,11 +71,12 @@ agrupar_una(Asignaciones, A, asignatura_info(A, Profesor, Nombre, Frecuencia, Li
 % Mostrar una asignatura (una única vez)
 % -----------------------------------------------------------------------------
 
-mostrar_asignatura(asignatura_info(Asignatura, Profesor, Nombre, Frecuencia, ListaAsig)) :-
+mostrar_asignatura(asignatura_info(Asignatura, Profesor, Nombre, Frecuencia, Anio, ListaAsig)) :-
     format('~w (~w)~n', [Nombre, Asignatura]),
     nl,
     format('  Requisitos:~n'),
     format('    - Profesor asignado: ~w~n', [Profesor]),
+    format('    - Año escolar: ~w (grupo único del año)~n', [Anio]),
     opciones_profesor(Profesor, Opciones),
     length(Opciones, TotalDisponibles),
     format('    - Disponibilidad del profesor: ~d bloque(s) ~n', [TotalDisponibles]),

@@ -13,6 +13,8 @@ profesor(prof1, matematicas).
 profesor(prof2, historia).
 profesor(prof3, fisica).
 profesor(prof4, programacion).
+profesor(prof5, biologia).
+profesor(prof6, quimica).
 
 % disponibilidad(+Profesor, +Dia, +Bloque)
 %   Profesor: id del profesor.
@@ -22,32 +24,33 @@ profesor(prof4, programacion).
 %   Si no existe un hecho para un (profesor, día, bloque), se entiende que
 %   el profesor NO está disponible en ese momento.
 %
-% Hechos de ejemplo (plantilla). Se han de completar con la disponibilidad
-% real de cada profesor.
-disponibilidad(prof1, lunes, 1).
-disponibilidad(prof1, lunes, 2).
-disponibilidad(prof1, martes, 3).
-disponibilidad(prof1, miércoles, 4).
-disponibilidad(prof1, jueves, 5).
-disponibilidad(prof1, viernes, 6).
+% Hechos de ejemplo (plantilla).
 
-disponibilidad(prof2, lunes, 1).
-disponibilidad(prof2, martes, 2).
-disponibilidad(prof2, miércoles, 3).
-disponibilidad(prof2, jueves, 4).
-disponibilidad(prof2, viernes, 5).
+% Primero (prof1, prof2, prof5) comparten disponibilidad en bloques 1-3
+disponibilidad(prof1, lunes, 1). disponibilidad(prof1, lunes, 2). disponibilidad(prof1, lunes, 3).
+disponibilidad(prof1, martes, 1). disponibilidad(prof1, martes, 2). disponibilidad(prof1, martes, 3).
+disponibilidad(prof1, miércoles, 1). disponibilidad(prof1, miércoles, 2). disponibilidad(prof1, miércoles, 3).
 
-disponibilidad(prof3, lunes, 2).
-disponibilidad(prof3, martes, 3).
-disponibilidad(prof3, miércoles, 4).
-disponibilidad(prof3, jueves, 5).
-disponibilidad(prof3, viernes, 6).
+disponibilidad(prof2, lunes, 1). disponibilidad(prof2, lunes, 2).
+disponibilidad(prof2, martes, 1). disponibilidad(prof2, martes, 2).
+disponibilidad(prof2, miércoles, 1). disponibilidad(prof2, miércoles, 2).
 
-disponibilidad(prof4, lunes, 1).
-disponibilidad(prof4, martes, 2).
-disponibilidad(prof4, miércoles, 3).
-disponibilidad(prof4, jueves, 4).
-disponibilidad(prof4, viernes, 5).
+disponibilidad(prof5, lunes, 1). disponibilidad(prof5, lunes, 2).
+disponibilidad(prof5, martes, 1). disponibilidad(prof5, martes, 2).
+disponibilidad(prof5, miércoles, 1). disponibilidad(prof5, miércoles, 2).
+
+% Segundo (prof3, prof4, prof6) comparten disponibilidad en bloques 4-6
+disponibilidad(prof3, lunes, 4). disponibilidad(prof3, lunes, 5). disponibilidad(prof3, lunes, 6).
+disponibilidad(prof3, martes, 4). disponibilidad(prof3, martes, 5). disponibilidad(prof3, martes, 6).
+disponibilidad(prof3, miércoles, 4). disponibilidad(prof3, miércoles, 5). disponibilidad(prof3, miércoles, 6).
+
+disponibilidad(prof4, lunes, 4). disponibilidad(prof4, lunes, 5). disponibilidad(prof4, lunes, 6).
+disponibilidad(prof4, martes, 4). disponibilidad(prof4, martes, 5). disponibilidad(prof4, martes, 6).
+disponibilidad(prof4, miércoles, 4). disponibilidad(prof4, miércoles, 5). disponibilidad(prof4, miércoles, 6).
+
+disponibilidad(prof6, lunes, 4). disponibilidad(prof6, lunes, 5).
+disponibilidad(prof6, martes, 4). disponibilidad(prof6, martes, 5).
+disponibilidad(prof6, miércoles, 4). disponibilidad(prof6, miércoles, 5).
 
 % -----------------------------------------------------------------------------
 % Ejemplos de consultas desde consola:

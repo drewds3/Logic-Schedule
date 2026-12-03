@@ -22,7 +22,8 @@
 
 ### Fase 3 — Ampliar el motor (en desarrollo)
 
-- [ ] Adición de año escolar y restricciones correspondientes
+- [x] Adición de año escolar y restricciones correspondientes
+- [x] Adición de horario de almuerzo
 - [ ] Prioridad de horarios por año escolar
 - [ ] Diagnóstico de causas frecuentes de imposibilidad
 - [ ] Varios profesores por asignatura

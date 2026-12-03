@@ -9,8 +9,10 @@
 %   Bloque 5: 14:55 - 16:15
 %   Bloque 6: 16:20 - 17:40
 %
-% Nota: en esta versión no se considera almuerzo. Tampoco se consideran
-% exámenes, días festivos ni eventos.
+% Horario de almuerzo: se modela como restricción de año escolar: dos
+% asignaturas de un mismo año no van en bloques 3 y 4 seguidos el mismo día.
+%
+% Nota: No se consideran exámenes, días festivos ni eventos.
 % -----------------------------------------------------------------------------
 
 % dia(+Dia)
