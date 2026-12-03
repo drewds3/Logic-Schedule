@@ -7,7 +7,7 @@
 %
 % Tras cargar, están disponibles los predicados:
 %   dia/1, bloque/3, asignatura/3, profesor/2, disponibilidad/3, aula/1,
-%   anio_escolar/2.
+%   anio_escolar/2, prioridad_anio/2.
 %
 % Las rutas son relativas al directorio de trabajo (raíz del repositorio).
 % -----------------------------------------------------------------------------

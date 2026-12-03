@@ -41,24 +41,25 @@ mostrar_bloque(Asignaciones, Dia, NumBloque) :-
     ).
 
 mostrar_celda(NumBloque, Inicio, Fin, asignar(Asignatura, Profesor, Aula)) :-
-    format('  Bloque ~d (~a - ~a): ~w | ~w | ~w~n',
-           [NumBloque, Inicio, Fin, Asignatura, Profesor, Aula]).
+    anio_de(Asignatura, Anio),
+    format('  Bloque ~d (~a - ~a): ~w | ~w | ~w | ~w~n',
+           [NumBloque, Inicio, Fin, Asignatura, Profesor, Aula, Anio]).
 
 % ejecutar/0
 %   Carga el dominio, intenta generar un horario y lo muestra por consola.
 %   Presiona ; en SWI-Prolog para ver la siguiente solución válida.
 ejecutar :-
-    generar_horario(Asignaciones),
-    mostrar_horario(Asignaciones).
+    generar_horario(Asignaciones),        % deja choicepoint para ver más soluciones con ;
+    once(mostrar_horario(Asignaciones)).  % visualización determinista: no deja fragmentos al pulsar ;
 
 % ejecutar_justificado/0
 %   Como ejecutar/0, pero además imprime la justificación de cada asignación.
-%   Presiona ; en SWI-Prolog para ver la siguiente solución válida.
+%   Muestra una solución completa. Pulsando ; se genera otra solución distinta.
 ejecutar_justificado :-
-    generar_horario(Asignaciones),
-    mostrar_horario(Asignaciones),
+    generar_horario(Asignaciones),        % deja choicepoint para ver más soluciones con ;
+    once(mostrar_horario(Asignaciones)),  % visualización determinista
     nl,
-    justificar_horario(Asignaciones).
+    once(justificar_horario(Asignaciones)). % justificación determinista
 
 % -----------------------------------------------------------------------------
 % Ejemplo de uso:
