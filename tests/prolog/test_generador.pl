@@ -40,12 +40,13 @@ limpiar_dominio :-
     retractall(profesor(_,_)),
     retractall(disponibilidad(_,_,_)),
     retractall(aula(_)),
-    retractall(anio_escolar(_,_)).
+    retractall(anio_escolar(_,_)),
+    retractall(prioridad_anio(_,_)).
 
 % -----------------------------------------------------------------------------
 % setup_dominio(+Nombre)
 %   Carga el dominio de prueba indicado y el motor.
-%   Nombre: valido | imposible | estres | conflictos | limitada.
+%   Nombre: valido | imposible | estres | conflictos | limitada | prioridad
 % -----------------------------------------------------------------------------
 setup_dominio(valido) :-
     limpiar_dominio,
@@ -67,6 +68,10 @@ setup_dominio(limitada) :-
     limpiar_dominio,
     consult('tests/prolog/dominio_disponibilidad_limitada_test.pl'),
     consult('prolog/motor/generador').
+setup_dominio(prioridad) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_prioridad_test.pl'),
+    consult('prolog/motor/generador').
 
 % Wrappers sin args para usar con [setup(setup_X)] en plunit (si se quiere)
 setup_valido :- setup_dominio(valido).
@@ -74,6 +79,7 @@ setup_imposible :- setup_dominio(imposible).
 setup_estres :- setup_dominio(estres).
 setup_conflictos :- setup_dominio(conflictos).
 setup_limitada :- setup_dominio(limitada).
+setup_prioridad :- setup_dominio(prioridad).
 
 % -----------------------------------------------------------------------------
 % Lista de dominios y qué esperan de cada uno
@@ -100,6 +106,7 @@ probar_dominio(Dominio) :-
 probar_dominio_esperado(true) :-
     once(generar_horario(Asignaciones)),
     ejecutar_todas_comprobaciones(Asignaciones).
+
 probar_dominio_esperado(false) :-
     \+ once(generar_horario(_)).
 
@@ -114,9 +121,10 @@ ejecutar_todas_comprobaciones(Asignaciones) :-
     comprobar_sin_conflicto_profesor(Asignaciones),
     comprobar_sin_conflicto_aula(Asignaciones),
     comprobar_disponibilidad_respetada(Asignaciones),
-    comprobar_profesor_corresponde(Asignaciones),
+    comprobar_profesor_imparte_asignatura(Asignaciones),
     comprobar_mismo_ano_no_coincide(Asignaciones),
-    comprobar_mismo_ano_no_3_4(Asignaciones).
+    comprobar_mismo_ano_no_3_4(Asignaciones),
+    comprobar_maximo_2_por_dia(Asignaciones).
 
 % --- comprobaciones individuales sobre el mismo Asignaciones ---
 
@@ -153,7 +161,7 @@ comprobar_disponibilidad_respetada(Asignaciones) :-
 respetar_disponibilidad(asignar(_, Prof, _, Dia, Bloque)) :-
     disponibilidad(Prof, Dia, Bloque).
 
-comprobar_profesor_corresponde(Asignaciones) :-
+comprobar_profesor_imparte_asignatura(Asignaciones) :-
     once(maplist(profesor_ok, Asignaciones)).
 
 profesor_ok(asignar(Asig, Prof, _, _, _)) :-
@@ -173,6 +181,13 @@ comprobar_mismo_ano_no_3_4(Asignaciones) :-
          anio_escolar(A2, Anio),
          A1 \= A2 ).
 
+% Máximo 2 clases de una misma asignatura en el mismo día
+comprobar_maximo_2_por_dia(Asignaciones) :-
+    \+ ( member(asignar(A, _, _, Dia, _), Asignaciones),
+         findall(_, member(asignar(A, _, _, Dia, _), Asignaciones), Lista),
+         length(Lista, N),
+         N > 2 ).
+
 % -----------------------------------------------------------------------------
 % Tests plunit: uno por dominio, cada uno genera su horario y le aplica todo
 % -----------------------------------------------------------------------------
@@ -191,6 +206,30 @@ test(dominio_conflictos_cumple_todo) :-
 
 test(dominio_limitada_cumple_todo) :-
     probar_dominio(limitada).
+
+% -----------------------------------------------------------------------------
+% Test específico de prioridad por año escolar
+% -----------------------------------------------------------------------------
+
+test(prioridad_anio_respetada) :-
+    setup_dominio(prioridad),
+    once(generar_horario(Asignaciones)),
+    comprobar_prioridad_anio(Asignaciones).
+
+comprobar_prioridad_anio(Asignaciones) :-
+    % Las asignaturas de 1ro y 3ro (mañana) deben estar en bloques 1-3
+    % Las asignaturas de 2do y 4to (tarde) deben estar en bloques 4-6
+    maplist(comprobar_una_prioridad, Asignaciones).
+
+comprobar_una_prioridad(asignar(A, _, _, _, Bloque)) :-
+    anio_escolar(A, Anio),
+    prioridad_anio(Anio, Tipo),
+    (   Tipo = manana
+    ->  Bloque >= 1, Bloque =< 3
+    ;   Tipo = tarde
+    ->  Bloque >= 4, Bloque =< 6
+    ;   true
+    ).
 
 % -----------------------------------------------------------------------------
 % Ejecución por dominio (fuera del bloque plunit, para llamar suelto)
@@ -215,5 +254,11 @@ run_tests_conflictos :-
 run_tests_limitada :-
     probar_dominio(limitada),
     writeln('run_tests_limitada: OK').
+
+run_tests_prioridad :-
+    setup_dominio(prioridad),
+    once(generar_horario(Asignaciones)),
+    comprobar_prioridad_anio(Asignaciones),
+    writeln('run_tests_prioridad: OK').
 
 :- end_tests(generador).

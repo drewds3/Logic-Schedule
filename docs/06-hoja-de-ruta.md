@@ -24,9 +24,11 @@
 
 - [x] Adición de año escolar y restricciones correspondientes
 - [x] Adición de horario de almuerzo
-- [ ] Prioridad de horarios por año escolar
+- [x] Prioridad de horarios por año escolar
+- [x] Varios profesores por asignatura
+- [X] Otras restricciones lógicas menores
+- [ ] Documentar todas las reglas y restricciones actuales
 - [ ] Diagnóstico de causas frecuentes de imposibilidad
-- [ ] Varios profesores por asignatura
 
 ### Fase 4 — Persistencia con SQLite
 

@@ -2,7 +2,7 @@
 
 ## 1. Crear un archivo de dominio de prueba
 
-Crea un archivo `.pl` en `tests/prolog/` con los hechos de dominio para tu escenario (días, bloques, asignaturas, profesores, disponibilidad, aulas y años escolares).
+Crea un archivo `.pl` en `tests/prolog/` con los hechos de dominio para tu escenario (días, bloques, asignaturas, profesores, disponibilidad, aulas, años escolares y prioridades por año).
 
 Ejemplo: `tests/prolog/dominio_mi_caso.pl`:
 
@@ -20,12 +20,13 @@ asignatura(mi_asig, "Mi Asignatura", 2).
 asignatura(otra_asig, "Otra Asignatura", 1).
 
 profesor(prof1, mi_asig).
-profesor(prof2, otra_asig).
+profesor(prof2, mi_asig).
+profesor(prof3, otra_asig).
 
 disponibilidad(prof1, lunes, 1).
 disponibilidad(prof1, martes, 2).
 disponibilidad(prof2, lunes, 3).
-disponibilidad(prof2, jueves, 4).
+disponibilidad(prof3, jueves, 4).
 
 aula(a1).
 aula(a2).
@@ -33,6 +34,10 @@ aula(a2).
 % Año escolar por asignatura (obligatorio)
 anio_escolar(mi_asig, primero).
 anio_escolar(otra_asig, segundo).
+
+% Prioridad por año escolar (opcional, no es restricción dura)
+prioridad_anio(primero, manana).
+prioridad_anio(segundo, tarde).
 ```
 
 ## 2. Registrar el dominio en `tests/prolog/test_generador.pl`
@@ -73,9 +78,10 @@ test(dominio_mi_caso_cumple_todo) :-
    - Ningún profesor da dos clases el mismo día y bloque.
    - Ningún aula alberga dos clases el mismo día y bloque.
    - Todas las asignaciones respetan la disponibilidad del profesor.
-   - El profesor asignado es el que imparte la asignatura.
+   - El profesor asignado es uno de los profesores que imparten la asignatura.
    - Dos asignaturas de un mismo año no coinciden en día y bloque.
    - Dos asignaturas de un mismo año no van en bloques 3 y 4 seguidos.
+   - Máximo 2 clases de una misma asignatura en el mismo día.
 
 Si el dominio no espera solución (`dominio_espera_solucion/2` es `false`), `probar_dominio/1` solo verifica que `generar_horario/1` falle.
 
@@ -101,7 +107,7 @@ swipl -q -f tests/prolog/test_generador.pl -g 'plunit_generador:run_tests_valido
 
 ## 6. Ejemplo completo: añadir un dominio nuevo
 
-1. Crear `tests/prolog/dominio_mi_caso.pl` con hechos (incluyendo `anio_escolar/2`).
+1. Crear `tests/prolog/dominio_mi_caso.pl` con hechos (incluyendo `anio_escolar/2` y opcionalmente `prioridad_anio/2`).
 2. En `test_generador.pl`:
    - Añadir `setup_dominio(mi_caso) :- ...`.
    - Añadir `dominio_espera_solucion(mi_caso, true).`.
