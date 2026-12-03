@@ -25,7 +25,7 @@
 %   Asignaciones: lista de términos asignar(Asignatura, Profesor, Aula, Dia, Bloque).
 %   Devuelve false si no existe una solución válida con los datos cargados.
 generar_horario(Asignaciones) :-
-    validar_viabilidad, !,                   % poda previa + corte (sin backtracking)
+    validar_viabilidad,                      % poda previa (falla rápido si imposible)
     findall(A, asignatura(A, _, _), Asignaturas),
     expandir_asignaturas(Asignaturas, Slots),
     asignar_slots(Slots, [], [], Asignaciones).

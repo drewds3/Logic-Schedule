@@ -46,21 +46,19 @@ mostrar_celda(NumBloque, Inicio, Fin, asignar(Asignatura, Profesor, Aula)) :-
 
 % ejecutar/0
 %   Carga el dominio, intenta generar un horario y lo muestra por consola.
+%   Presiona ; en SWI-Prolog para ver la siguiente solución válida.
 ejecutar :-
-    (   generar_horario(Asignaciones)
-    ->  mostrar_horario(Asignaciones)
-    ;   writeln('No se encontró una solución válida con los datos actuales.')
-    ).
+    generar_horario(Asignaciones),
+    mostrar_horario(Asignaciones).
 
 % ejecutar_justificado/0
 %   Como ejecutar/0, pero además imprime la justificación de cada asignación.
+%   Presiona ; en SWI-Prolog para ver la siguiente solución válida.
 ejecutar_justificado :-
-    (   generar_horario(Asignaciones)
-    ->  mostrar_horario(Asignaciones),
-        nl,
-        justificar_horario(Asignaciones)
-    ;   writeln('No se encontró una solución válida con los datos actuales.')
-    ).
+    generar_horario(Asignaciones),
+    mostrar_horario(Asignaciones),
+    nl,
+    justificar_horario(Asignaciones).
 
 % -----------------------------------------------------------------------------
 % Ejemplo de uso:
