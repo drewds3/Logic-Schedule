@@ -1,7 +1,11 @@
 % -----------------------------------------------------------------------------
 % Pruebas unitarias del motor de generación de horarios.
 %
-% Ejecución desde consola SWI-Prolog (desde la raíz del proyecto):
+% Modelo: para cada dominio de prueba se genera el horario UNA sola vez y se
+% le aplican todas las comprobaciones sobre esos mismos datos. Luego se limpia
+% y se repite con el siguiente dominio.
+%
+% Ejecución completa desde consola SWI-Prolog (desde la raíz del proyecto):
 %
 %   ?- [tests/prolog/test_generador].
 %   ?- run_tests.
@@ -9,6 +13,14 @@
 % O directamente:
 %
 %   swipl -q -f tests/prolog/test_generador.pl -g run_tests,halt.
+%
+% Ejecución de un solo dominio:
+%
+%   ?- run_tests_valido.
+%   ?- run_tests_imposible.
+%   ?- run_tests_estres.
+%   ?- run_tests_conflictos.
+%   ?- run_tests_limitada.
 % -----------------------------------------------------------------------------
 
 :- use_module(library(plunit)).
@@ -30,161 +42,178 @@ limpiar_dominio :-
     retractall(aula(_)),
     retractall(anio_escolar(_,_)).
 
-% -------------------------------------------------------------------------
-% Setup: caso válido
-% -------------------------------------------------------------------------
-setup_valido :-
+% -----------------------------------------------------------------------------
+% setup_dominio(+Nombre)
+%   Carga el dominio de prueba indicado y el motor.
+%   Nombre: valido | imposible | estres | conflictos | limitada.
+% -----------------------------------------------------------------------------
+setup_dominio(valido) :-
     limpiar_dominio,
     consult('tests/prolog/dominio_test.pl'),
     consult('prolog/motor/generador').
-
-% -------------------------------------------------------------------------
-% Setup: caso imposible (disponibilidad insuficiente)
-% -------------------------------------------------------------------------
-setup_imposible :-
+setup_dominio(imposible) :-
     limpiar_dominio,
     consult('tests/prolog/dominio_imposible_test.pl'),
     consult('prolog/motor/generador').
+setup_dominio(estres) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_estres_test.pl'),
+    consult('prolog/motor/generador').
+setup_dominio(conflictos) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_conflictos_test.pl'),
+    consult('prolog/motor/generador').
+setup_dominio(limitada) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_disponibilidad_limitada_test.pl'),
+    consult('prolog/motor/generador').
 
-% -------------------------------------------------------------------------
-% Tests
-% -------------------------------------------------------------------------
+% Wrappers sin args para usar con [setup(setup_X)] en plunit (si se quiere)
+setup_valido :- setup_dominio(valido).
+setup_imposible :- setup_dominio(imposible).
+setup_estres :- setup_dominio(estres).
+setup_conflictos :- setup_dominio(conflictos).
+setup_limitada :- setup_dominio(limitada).
 
-% 1. Con datos válidos se genera un horario no vacío
-test(horario_se_genera_con_datos_validos, [setup(setup_valido)]) :-
+% -----------------------------------------------------------------------------
+% Lista de dominios y qué esperan de cada uno
+% -----------------------------------------------------------------------------
+dominios_test([valido, imposible, estres, conflictos, limitada]).
+
+dominio_espera_solucion(valido, true).
+dominio_espera_solucion(imposible, false).
+dominio_espera_solucion(estres, true).
+dominio_espera_solucion(conflictos, true).
+dominio_espera_solucion(limitada, true).
+
+% -----------------------------------------------------------------------------
+% probar_dominio(+Dominio)
+%   Carga el dominio, genera el horario UNA vez (si se espera solución),
+%   ejecuta todas las comprobaciones sobre esos mismos datos y termina.
+%   Si el dominio no espera solución, verifica que generar_horario falle.
+% -----------------------------------------------------------------------------
+probar_dominio(Dominio) :-
+    setup_dominio(Dominio),
+    dominio_espera_solucion(Dominio, Espera),
+    probar_dominio_esperado(Espera).
+
+probar_dominio_esperado(true) :-
     once(generar_horario(Asignaciones)),
-    \+ Asignaciones = [].
+    ejecutar_todas_comprobaciones(Asignaciones).
+probar_dominio_esperado(false) :-
+    \+ once(generar_horario(_)).
 
-% 2. El total de asignaciones coincide con la suma de frecuencias
-test(total_asignaciones_coincide_con_frecuencias, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
+% -----------------------------------------------------------------------------
+% ejecutar_todas_comprobaciones(+Asignaciones)
+%   Todas las propiedades sobre un mismo horario ya generado.
+% -----------------------------------------------------------------------------
+ejecutar_todas_comprobaciones(Asignaciones) :-
+    \+ Asignaciones = [],
+    comprobar_total_frecuencias(Asignaciones),
+    comprobar_frecuencias_individuales(Asignaciones),
+    comprobar_sin_conflicto_profesor(Asignaciones),
+    comprobar_sin_conflicto_aula(Asignaciones),
+    comprobar_disponibilidad_respetada(Asignaciones),
+    comprobar_profesor_corresponde(Asignaciones),
+    comprobar_mismo_ano_no_coincide(Asignaciones),
+    comprobar_mismo_ano_no_3_4(Asignaciones).
+
+% --- comprobaciones individuales sobre el mismo Asignaciones ---
+
+comprobar_total_frecuencias(Asignaciones) :-
     length(Asignaciones, Total),
-    Total =:= 10.
+    total_frecuencias_esperadas(Total).
 
-% 3. Cada asignatura aparece exactamente su frecuencia semanal
-test(cada_asignatura_aparece_su_frecuencia, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
-    contar_asignatura(matematicas, Asignaciones, 3),
-    contar_asignatura(historia, Asignaciones, 2),
-    contar_asignatura(fisica, Asignaciones, 2),
-    contar_asignatura(programacion, Asignaciones, 3).
+total_frecuencias_esperadas(Total) :-
+    findall(F, asignatura(_, _, F), Frecuencias),
+    sum_list(Frecuencias, Total).
+
+comprobar_frecuencias_individuales(Asignaciones) :-
+    findall(A-F, asignatura(A, _, F), AsigsFreqs),
+    maplist(comprobar_una_frecuencia(Asignaciones), AsigsFreqs).
+
+comprobar_una_frecuencia(Asignaciones, A-F) :-
+    contar_asignatura(A, Asignaciones, F).
 
 contar_asignatura(Asignatura, Asignaciones, N) :-
     findall(_, member(asignar(Asignatura, _, _, _, _), Asignaciones), Lista),
     length(Lista, N).
 
-% 4. Un profesor no tiene dos clases el mismo día y bloque
-test(profesor_no_conflicto_mismo_dia_bloque, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
+comprobar_sin_conflicto_profesor(Asignaciones) :-
     \+ ( select(asignar(_, Prof, _, Dia, Bloque), Asignaciones, Resto),
          member(asignar(_, Prof, _, Dia, Bloque), Resto) ).
 
-% 5. Un aula no alberga dos clases el mismo día y bloque
-test(aula_no_conflicto_mismo_dia_bloque, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
+comprobar_sin_conflicto_aula(Asignaciones) :-
     \+ ( select(asignar(_, _, Aula, Dia, Bloque), Asignaciones, Resto),
          member(asignar(_, _, Aula, Dia, Bloque), Resto) ).
 
-% 6. Todas las asignaciones respetan la disponibilidad del profesor
-test(todas_respetan_disponibilidad, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
-    maplist(respetar_disponibilidad, Asignaciones).
+comprobar_disponibilidad_respetada(Asignaciones) :-
+    once(maplist(respetar_disponibilidad, Asignaciones)).
 
 respetar_disponibilidad(asignar(_, Prof, _, Dia, Bloque)) :-
     disponibilidad(Prof, Dia, Bloque).
 
-% 7. El profesor asignado es siempre el que imparte esa asignatura
-test(profesor_corresponde_a_asignatura, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
-    maplist(profesor_ok, Asignaciones).
+comprobar_profesor_corresponde(Asignaciones) :-
+    once(maplist(profesor_ok, Asignaciones)).
 
 profesor_ok(asignar(Asig, Prof, _, _, _)) :-
     profesor(Prof, Asig).
 
-% 8. Si un profesor no tiene disponibilidad suficiente, no hay solución
-test(sin_solucion_cuando_disponibilidad_insuficiente, [setup(setup_imposible)]) :-
-    \+ once(generar_horario(_)).
-
-% -------------------------------------------------------------------------
-% Setup: dominio de estrés (12 asignaturas)
-% -------------------------------------------------------------------------
-setup_estres :-
-    limpiar_dominio,
-    consult('tests/prolog/dominio_estres_test.pl'),
-    consult('prolog/motor/generador').
-
-% -------------------------------------------------------------------------
-% Setup: dominio con conflictos (mucha competencia por bloques)
-% -------------------------------------------------------------------------
-setup_conflictos :-
-    limpiar_dominio,
-    consult('tests/prolog/dominio_conflictos_test.pl'),
-    consult('prolog/motor/generador').
-
-% -------------------------------------------------------------------------
-% Setup: dominio con disponibilidad muy limitada
-% -------------------------------------------------------------------------
-setup_limitada :-
-    limpiar_dominio,
-    consult('tests/prolog/dominio_disponibilidad_limitada_test.pl'),
-    consult('prolog/motor/generador').
-
-% 9. Estrés: se genera horario con 12 asignaturas (25 bloques totales)
-test(estres_12_asignaturas, [setup(setup_estres)]) :-
-    once(generar_horario(Asignaciones)),
-    length(Asignaciones, Total),
-    Total =:= 25.
-
-% 10. Estrés: cada asignatura aparece su frecuencia
-test(estres_frecuencias_correctas, [setup(setup_estres)]) :-
-    once(generar_horario(Asignaciones)),
-    contar_asignatura(asig1, Asignaciones, 3),
-    contar_asignatura(asig2, Asignaciones, 3),
-    contar_asignatura(asig5, Asignaciones, 1),
-    contar_asignatura(asig10, Asignaciones, 3),
-    contar_asignatura(asig11, Asignaciones, 1).
-
-% 11. Conflictos: se genera horario aunque muchos profesores comparten bloques
-test(conflictos_se_genera, [setup(setup_conflictos)]) :-
-    once(generar_horario(Asignaciones)),
-    length(Asignaciones, Total),
-    Total =:= 10.
-
-% 12. Conflictos: ninguna colisión de profesor o aula
-test(conflictos_sin_colisiones, [setup(setup_conflictos)]) :-
-    once(generar_horario(Asignaciones)),
-    \+ ( select(asignar(_, Prof, _, Dia, Bloque), Asignaciones, Resto),
-         member(asignar(_, Prof, _, Dia, Bloque), Resto) ),
-    \+ ( select(asignar(_, _, Aula, Dia, Bloque), Asignaciones, Resto),
-         member(asignar(_, _, Aula, Dia, Bloque), Resto) ).
-
-% 13. Disponibilidad limitada: se genera horario ajustado
-test(disponibilidad_limitada_se_genera, [setup(setup_limitada)]) :-
-    once(generar_horario(Asignaciones)),
-    length(Asignaciones, Total),
-    Total =:= 5.
-
-% 14. Disponibilidad limitada: cada asignatura usa solo bloques disponibles
-test(disponibilidad_limitada_respeta_disponibilidad, [setup(setup_limitada)]) :-
-    once(generar_horario(Asignaciones)),
-    maplist(respetar_disponibilidad, Asignaciones).
-
-% 15. Dos asignaturas del mismo año no coinciden en día y bloque
-test(mismo_ano_no_coincide_dia_bloque, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
+comprobar_mismo_ano_no_coincide(Asignaciones) :-
     \+ ( select(asignar(A1, _, _, Dia, Bloque), Asignaciones, Resto),
          member(asignar(A2, _, _, Dia, Bloque), Resto),
          anio_escolar(A1, Anio),
          anio_escolar(A2, Anio),
          A1 \= A2 ).
 
-% 16. Dos asignaturas del mismo año no van en bloques 3 y 4 seguidos mismo día
-test(mismo_ano_no_bloques_3_4_seguidos, [setup(setup_valido)]) :-
-    once(generar_horario(Asignaciones)),
+comprobar_mismo_ano_no_3_4(Asignaciones) :-
     \+ ( member(asignar(A1, _, _, Dia, 3), Asignaciones),
          member(asignar(A2, _, _, Dia, 4), Asignaciones),
          anio_escolar(A1, Anio),
          anio_escolar(A2, Anio),
          A1 \= A2 ).
+
+% -----------------------------------------------------------------------------
+% Tests plunit: uno por dominio, cada uno genera su horario y le aplica todo
+% -----------------------------------------------------------------------------
+
+test(dominio_valido_cumple_todo) :-
+    probar_dominio(valido).
+
+test(dominio_imposible_no_genera) :-
+    probar_dominio(imposible).
+
+test(dominio_estres_cumple_todo) :-
+    probar_dominio(estres).
+
+test(dominio_conflictos_cumple_todo) :-
+    probar_dominio(conflictos).
+
+test(dominio_limitada_cumple_todo) :-
+    probar_dominio(limitada).
+
+% -----------------------------------------------------------------------------
+% Ejecución por dominio (fuera del bloque plunit, para llamar suelto)
+% -----------------------------------------------------------------------------
+
+run_tests_valido :-
+    probar_dominio(valido),
+    writeln('run_tests_valido: OK').
+
+run_tests_imposible :-
+    probar_dominio(imposible),
+    writeln('run_tests_imposible: OK').
+
+run_tests_estres :-
+    probar_dominio(estres),
+    writeln('run_tests_estres: OK').
+
+run_tests_conflictos :-
+    probar_dominio(conflictos),
+    writeln('run_tests_conflictos: OK').
+
+run_tests_limitada :-
+    probar_dominio(limitada),
+    writeln('run_tests_limitada: OK').
 
 :- end_tests(generador).

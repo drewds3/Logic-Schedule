@@ -17,6 +17,11 @@ asignatura(x1, "X 1", 2).
 asignatura(x2, "X 2", 2).
 asignatura(x3, "X 3", 1).
 
+% Año escolar por asignatura
+anio_escolar(x1, primero).
+anio_escolar(x2, primero).
+anio_escolar(x3, segundo).
+
 profesor(px1, x1). profesor(px2, x2). profesor(px3, x3).
 
 % px1 solo lunes 1 y martes 1 (2 bloques, necesita 2) -> obligado

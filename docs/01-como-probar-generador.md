@@ -4,7 +4,7 @@
 
 Edite los archivos en `prolog/dominio/`:
 
-- `asignaturas.pl` — asignaturas y frecuencia semanal (1–3)
+- `asignaturas.pl` — asignaturas, frecuencia semanal (1–3) y año escolar correspondiente
 - `profesores.pl` — profesores, asignatura que imparten y disponibilidad
 - `aulas.pl` — aulas disponibles
 - `calendario.pl` — días y bloques horarios
@@ -40,14 +40,15 @@ Matemáticas (matematicas)
 
   Requisitos:
     - Profesor asignado: prof1
-    - Disponibilidad del profesor: 6 bloque(s)
+    - Año escolar: primero (grupo único del año)
+    - Disponibilidad del profesor: 9 bloque(s)
       lunes bloque 1
       lunes bloque 2
       ...
     - Frecuencia semanal requerida: 3
 
   Elección realizada:
-    - Bloques asignados: 3 de 6 disponible(s)
+    - Bloques asignados: 3 de 9 disponible(s)
     - Profesor correcto: prof1 imparte matematicas
     - Frecuencia cumplida: 3 de 3 requerido
 ```

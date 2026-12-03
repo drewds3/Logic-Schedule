@@ -29,6 +29,20 @@ asignatura(asig10, "Asignatura 10", 3).
 asignatura(asig11, "Asignatura 11", 1).
 asignatura(asig12, "Asignatura 12", 2).
 
+% Año escolar por asignatura (distribuidas entre primero y segundo)
+anio_escolar(asig1, primero).
+anio_escolar(asig2, primero).
+anio_escolar(asig3, primero).
+anio_escolar(asig4, primero).
+anio_escolar(asig5, primero).
+anio_escolar(asig6, primero).
+anio_escolar(asig7, segundo).
+anio_escolar(asig8, segundo).
+anio_escolar(asig9, segundo).
+anio_escolar(asig10, segundo).
+anio_escolar(asig11, segundo).
+anio_escolar(asig12, segundo).
+
 % Un profesor por asignatura
 profesor(p1, asig1). profesor(p2, asig2). profesor(p3, asig3).
 profesor(p4, asig4). profesor(p5, asig5). profesor(p6, asig6).

@@ -27,6 +27,12 @@ asignatura(historia, "Historia", 2).
 asignatura(fisica, "Física", 2).
 asignatura(programacion, "Programación", 3).
 
+% Año escolar por asignatura
+anio_escolar(matematicas, primero).
+anio_escolar(historia, primero).
+anio_escolar(fisica, segundo).
+anio_escolar(programacion, segundo).
+
 % Profesores
 profesor(prof1, matematicas).
 profesor(prof2, historia).
