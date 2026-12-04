@@ -25,7 +25,7 @@ Logic Schedule/
 
 ### `prolog/motor/`
 - `generador.pl` — motor de backtracking que asigna profesor, aula, día y bloque a cada asignatura
-- `salida.pl` — presentación del horario por consola (`ejecutar`, `ejecutar_justificado`, `ejecutar_primera`)
+- `salida.pl` — presentación del horario por consola (`ejecutar`, `ejecutar_justificado`)
 
 ### `prolog/explicaciones/`
 - `justificacion.pl` — justificación de cada asignatura: requisitos, elección realizada y coincidencias de día-bloque con aulas distintas

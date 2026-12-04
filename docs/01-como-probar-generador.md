@@ -39,22 +39,25 @@ La justificación se muestra **una vez por asignatura** (no por cada frecuencia)
 Matemáticas (matematicas)
 
   Requisitos:
-    - Profesor asignado: prof1
+    - Profesores de la asignatura: [prof1, prof7]
     - Año escolar: primero (grupo único del año)
-    - Disponibilidad del profesor: 9 bloque(s)
+    - Prioridad de horario: manana (bloques 1-3 = mañana, 4-6 = tarde)
+    - Disponibilidad total (todos los profesores): 18 bloque(s)
       lunes bloque 1
       lunes bloque 2
       ...
     - Frecuencia semanal requerida: 3
 
   Elección realizada:
-    - Bloques asignados: 3 de 9 disponible(s)
-    - Profesor correcto: prof1 imparte matematicas
+    - Bloques asignados: 3 de 18 disponible(s)
+    - Profesores elegidos son correctos: true
     - Frecuencia cumplida: 3 de 3 requerido
+    - Días diferentes: 2 (máximo 2 clases por asignatura y día)
+    - Prioridad respetada: sí (todos los bloques en la franja preferida)
 ```
 
 Luego se listan las **coincidencias de día y bloque** entre asignaturas diferentes que usan aulas distintas:
 
 ```
-Matemáticas (matematicas) y Programación (programacion) comparten lunes bloque 1: Matemáticas en a1, Programación en a2.
+  Matemáticas (matematicas) y Programación (programacion) comparten lunes bloque 1: Matemáticas en a1, Programación en a2.
 ```
