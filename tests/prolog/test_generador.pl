@@ -18,9 +18,14 @@
 %
 %   ?- run_tests_valido.
 %   ?- run_tests_imposible.
+%   ?- run_tests_imposible_capacidad.
+%   ?- run_tests_imposible_almuerzo.
+%   ?- run_tests_imposible_max_dia.
 %   ?- run_tests_estres.
 %   ?- run_tests_conflictos.
 %   ?- run_tests_limitada.
+%   ?- run_tests_prioridad.
+%   ?- run_tests_veinticuatro.
 % -----------------------------------------------------------------------------
 
 :- use_module(library(plunit)).
@@ -28,11 +33,9 @@
 
 :- begin_tests(generador).
 
-% -----------------------------------------------------------------------------
 % limpiar_dominio/0
 %   Borra todos los hechos de dominio cargados previamente para evitar que
 %   se acumulen entre tests (consult añade, no reemplaza).
-% -----------------------------------------------------------------------------
 limpiar_dominio :-
     retractall(dia(_)),
     retractall(bloque(_,_,_)),
@@ -43,11 +46,11 @@ limpiar_dominio :-
     retractall(anio_escolar(_,_)),
     retractall(prioridad_anio(_,_)).
 
-% -----------------------------------------------------------------------------
 % setup_dominio(+Nombre)
 %   Carga el dominio de prueba indicado y el motor.
-%   Nombre: valido | imposible | estres | conflictos | limitada | prioridad
-% -----------------------------------------------------------------------------
+%   Nombre: valido | imposible | imposible_capacidad | imposible_almuerzo
+%           | imposible_max_dia | estres | conflictos | limitada | prioridad
+%           | veinticuatro
 setup_dominio(valido) :-
     limpiar_dominio,
     consult('tests/prolog/dominio_test.pl'),
@@ -55,6 +58,18 @@ setup_dominio(valido) :-
 setup_dominio(imposible) :-
     limpiar_dominio,
     consult('tests/prolog/dominio_imposible_test.pl'),
+    consult('prolog/motor/generador').
+setup_dominio(imposible_capacidad) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_imposible_capacidad.pl'),
+    consult('prolog/motor/generador').
+setup_dominio(imposible_almuerzo) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_imposible_backtracking_almuerzo.pl'),
+    consult('prolog/motor/generador').
+setup_dominio(imposible_max_dia) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_imposible_backtracking_max_dia.pl'),
     consult('prolog/motor/generador').
 setup_dominio(estres) :-
     limpiar_dominio,
@@ -72,32 +87,31 @@ setup_dominio(prioridad) :-
     limpiar_dominio,
     consult('tests/prolog/dominio_prioridad_test.pl'),
     consult('prolog/motor/generador').
+setup_dominio(veinticuatro) :-
+    limpiar_dominio,
+    consult('tests/prolog/dominio_24_asignaturas_test.pl'),
+    consult('prolog/motor/generador').
 
-% Wrappers sin args para usar con [setup(setup_X)] en plunit (si se quiere)
-setup_valido :- setup_dominio(valido).
-setup_imposible :- setup_dominio(imposible).
-setup_estres :- setup_dominio(estres).
-setup_conflictos :- setup_dominio(conflictos).
-setup_limitada :- setup_dominio(limitada).
-setup_prioridad :- setup_dominio(prioridad).
-
-% -----------------------------------------------------------------------------
 % Lista de dominios y qué esperan de cada uno
-% -----------------------------------------------------------------------------
-dominios_test([valido, imposible, estres, conflictos, limitada]).
+dominios_test([valido, imposible, imposible_capacidad, imposible_almuerzo,
+               imposible_max_dia, estres, conflictos, limitada, prioridad,
+               veinticuatro]).
 
 dominio_espera_solucion(valido, true).
 dominio_espera_solucion(imposible, false).
+dominio_espera_solucion(imposible_capacidad, false).
+dominio_espera_solucion(imposible_almuerzo, false).
+dominio_espera_solucion(imposible_max_dia, false).
 dominio_espera_solucion(estres, true).
 dominio_espera_solucion(conflictos, true).
 dominio_espera_solucion(limitada, true).
+dominio_espera_solucion(prioridad, true).
+dominio_espera_solucion(veinticuatro, true).
 
-% -----------------------------------------------------------------------------
 % probar_dominio(+Dominio)
 %   Carga el dominio, genera el horario UNA vez (si se espera solución),
 %   ejecuta todas las comprobaciones sobre esos mismos datos y termina.
 %   Si el dominio no espera solución, verifica que generar_horario falle.
-% -----------------------------------------------------------------------------
 probar_dominio(Dominio) :-
     setup_dominio(Dominio),
     dominio_espera_solucion(Dominio, Espera),
@@ -110,10 +124,8 @@ probar_dominio_esperado(true) :-
 probar_dominio_esperado(false) :-
     \+ once(generar_horario(_)).
 
-% -----------------------------------------------------------------------------
 % ejecutar_todas_comprobaciones(+Asignaciones)
 %   Todas las propiedades sobre un mismo horario ya generado.
-% -----------------------------------------------------------------------------
 ejecutar_todas_comprobaciones(Asignaciones) :-
     \+ Asignaciones = [],
     comprobar_total_frecuencias(Asignaciones),
@@ -188,15 +200,23 @@ comprobar_maximo_2_por_dia(Asignaciones) :-
          length(Lista, N),
          N > 2 ).
 
-% -----------------------------------------------------------------------------
-% Tests plunit: uno por dominio, cada uno genera su horario y le aplica todo
-% -----------------------------------------------------------------------------
+% Tests plunit: uno por dominio. Los que esperan solución generan un horario y
+% le aplican todas las comprobaciones; los imposibles solo verifican que falle
 
 test(dominio_valido_cumple_todo) :-
     probar_dominio(valido).
 
 test(dominio_imposible_no_genera) :-
     probar_dominio(imposible).
+
+test(dominio_imposible_capacidad_no_genera) :-
+    probar_dominio(imposible_capacidad).
+
+test(dominio_imposible_almuerzo_no_genera) :-
+    probar_dominio(imposible_almuerzo).
+
+test(dominio_imposible_max_dia_no_genera) :-
+    probar_dominio(imposible_max_dia).
 
 test(dominio_estres_cumple_todo) :-
     probar_dominio(estres).
@@ -207,9 +227,13 @@ test(dominio_conflictos_cumple_todo) :-
 test(dominio_limitada_cumple_todo) :-
     probar_dominio(limitada).
 
-% -----------------------------------------------------------------------------
+test(dominio_prioridad_cumple_todo) :-
+    probar_dominio(prioridad).
+
+test(dominio_veinticuatro_cumple_todo) :-
+    probar_dominio(veinticuatro).
+
 % Test específico de prioridad por año escolar
-% -----------------------------------------------------------------------------
 
 test(prioridad_anio_respetada) :-
     setup_dominio(prioridad),
@@ -217,23 +241,19 @@ test(prioridad_anio_respetada) :-
     comprobar_prioridad_anio(Asignaciones).
 
 comprobar_prioridad_anio(Asignaciones) :-
-    % Las asignaturas de 1ro y 3ro (mañana) deben estar en bloques 1-3
-    % Las asignaturas de 2do y 4to (tarde) deben estar en bloques 4-6
+    % La prioridad es una preferencia blanda: el motor prueba primero la
+    % franja preferida pero no es necesaria para un resultado válido.
     maplist(comprobar_una_prioridad, Asignaciones).
 
 comprobar_una_prioridad(asignar(A, _, _, _, Bloque)) :-
     anio_escolar(A, Anio),
-    prioridad_anio(Anio, Tipo),
-    (   Tipo = manana
-    ->  Bloque >= 1, Bloque =< 3
-    ;   Tipo = tarde
-    ->  Bloque >= 4, Bloque =< 6
+    (   prioridad_anio(Anio, _)
+    ->  once(es_preferido(Anio, _, Bloque))
     ;   true
     ).
 
-% -----------------------------------------------------------------------------
-% Ejecución por dominio (fuera del bloque plunit, para llamar suelto)
-% -----------------------------------------------------------------------------
+% Ejecución por dominio: están dentro del bloque plunit, se llaman sueltos
+% como plunit_generador:run_tests_Nombre
 
 run_tests_valido :-
     probar_dominio(valido),
@@ -242,6 +262,18 @@ run_tests_valido :-
 run_tests_imposible :-
     probar_dominio(imposible),
     writeln('run_tests_imposible: OK').
+
+run_tests_imposible_capacidad :-
+    probar_dominio(imposible_capacidad),
+    writeln('run_tests_imposible_capacidad: OK').
+
+run_tests_imposible_almuerzo :-
+    probar_dominio(imposible_almuerzo),
+    writeln('run_tests_imposible_almuerzo: OK').
+
+run_tests_imposible_max_dia :-
+    probar_dominio(imposible_max_dia),
+    writeln('run_tests_imposible_max_dia: OK').
 
 run_tests_estres :-
     probar_dominio(estres),
@@ -260,5 +292,9 @@ run_tests_prioridad :-
     once(generar_horario(Asignaciones)),
     comprobar_prioridad_anio(Asignaciones),
     writeln('run_tests_prioridad: OK').
+
+run_tests_veinticuatro :-
+    time(probar_dominio(veinticuatro)),
+    writeln('run_tests_veinticuatro: OK').
 
 :- end_tests(generador).

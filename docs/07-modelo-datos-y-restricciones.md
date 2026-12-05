@@ -127,10 +127,17 @@ La prioridad por año escolar (`prioridad_anio/2`) actúa como **orden de prefer
 
 ## 6. Cómo funciona el motor
 
-### 6.1. Slots
+### 6.1. Podas antes de la búsqueda
+Antes de expandir los slots, `generar_horario/1` ejecuta dos comprobaciones baratas:
+- `poda_disponibilidad_profesores/0` — cada asignatura necesita al menos tantas ternas profesor-día-bloque como indique su frecuencia.
+- `poda_capacidad_anio/0` — para cada año, la suma de frecuencias no puede superar el número de celdas `(día, bloque)` distintas alcanzables por sus profesores, porque dos asignaturas del mismo año no pueden compartir celda.
+
+Si alguna falla, el motor devuelve `false` sin entrar en el backtracking.
+
+### 6.2. Slots
 Cada frecuencia de asignatura se convierte en un **slot** (un hueco por llenar). Por ejemplo, una asignatura con frecuencia 3 genera 3 slots. Los slots se ordenan por frecuencia descendente (primero las de 3, luego las de 2, finalmente las de 1) para asignar primero las más exigentes y podar antes el árbol de backtracking.
 
-### 6.2. Asignación
+### 6.3. Asignación
 El motor recorre los slots uno a uno y, para cada uno, prueba combinaciones de:
 - Profesor (entre los que imparten esa asignatura)
 - Día y bloque (entre la disponibilidad de ese profesor)
@@ -138,14 +145,14 @@ El motor recorre los slots uno a uno y, para cada uno, prueba combinaciones de:
 
 Cada combinación se valida contra las restricciones duras antes de continuar con el siguiente slot. Si llega a un callejón sin salida, hace backtracking y prueba otra combinación.
 
-### 6.3. Prioridad
+### 6.4. Prioridad
 Para cada asignatura y su año escolar, el motor calcula una lista de opciones válidas `Profesor-Dia-Bloque`, ordenadas así:
 1. Primero las opciones en la franja horaria preferida del año (mañana o tarde).
 2. Luego el resto de opciones disponibles.
 
 Esto implementa la prioridad sin convertirla en una restricción dura.
 
-### 6.4. Acumuladores de ocupación
+### 6.5. Acumuladores de ocupación
 Durante el backtracking, el motor lleva cuatro listas acumuladas:
 - `ocupado(Profesor, Dia, Bloque)` — evita conflicto de profesor.
 - `ocupado(Aula, Dia, Bloque)` — evita conflicto de aula.
@@ -165,7 +172,7 @@ Durante el backtracking, el motor lleva cuatro listas acumuladas:
 | `prolog/dominio/cargar_dominio.pl` | Carga todos los módulos de dominio de un golpe. |
 | `prolog/motor/generador.pl` | Motor de backtracking: genera el horario completo. |
 | `prolog/motor/salida.pl` | Presentación del horario por consola (`ejecutar`, `ejecutar_justificado`). |
-| `prolog/explicaciones/justificacion.pl` | Justificación de cada asignatura: requisitos, elección realizada, restricciones cumplidas. |
+| `prolog/explicaciones/justificacion.pl` | Justificación por clase con el motivo de su colocación y resumen calculado sobre el horario. |
 | `tests/prolog/test_generador.pl` | Pruebas unitarias con plunit. |
 | `tests/prolog/dominio_*.pl` | Dominios de prueba para cada escenario. |
 

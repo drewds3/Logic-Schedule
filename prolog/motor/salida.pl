@@ -17,17 +17,17 @@
 mostrar_horario([]) :-
     writeln('El horario está vacío.').
 mostrar_horario(Asignaciones) :-
+    Asignaciones \= [],
     writeln('=== HORARIO GENERADO ==='),
     nl,
-    writeln('Bloques: 1=09:15-10:35  2=10:40-12:00  3=12:05-13:25'),
-    writeln('         4=13:30-14:50    5=14:55-16:15   6=16:20-17:40'),
-    nl,
-    maplist(mostrar_dia(Asignaciones), [lunes, martes, miércoles, jueves, viernes]).
+    findall(Dia, dia(Dia), Dias),
+    maplist(mostrar_dia(Asignaciones), Dias).
 
 mostrar_dia(Asignaciones, Dia) :-
     format('~w~n', [Dia]),
     format('~~~~~~~~~~~~~~~~~~~~~~~n', []),
-    maplist(mostrar_bloque(Asignaciones, Dia), [1, 2, 3, 4, 5, 6]),
+    findall(Bloque, bloque(Bloque, _, _), Bloques),
+    maplist(mostrar_bloque(Asignaciones, Dia), Bloques),
     nl.
 
 mostrar_bloque(Asignaciones, Dia, NumBloque) :-

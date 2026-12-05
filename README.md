@@ -33,3 +33,4 @@ Logic Schedule es un proyecto académico desarrollado en Prolog que busca genera
 | Cómo crear mis propios tests | [docs/04-crear-tests.md](./docs/04-crear-tests.md) |
 | Hoja de ruta | [docs/06-hoja-de-ruta.md](./docs/06-hoja-de-ruta.md) |
 | Modelo de datos y restricciones | [docs/07-modelo-datos-y-restricciones.md](./docs/07-modelo-datos-y-restricciones.md) |
+| Coste del espacio de búsqueda | [docs/08-coste-computacional.md](./docs/08-coste-computacional.md) |

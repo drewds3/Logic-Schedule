@@ -30,32 +30,60 @@
 %   Asignaciones: lista de términos asignar(Asignatura, Profesor, Aula, Dia, Bloque).
 %   Devuelve false si no existe una solución válida con los datos cargados.
 generar_horario(Asignaciones) :-
-    validar_viabilidad,                      % poda previa (falla rápido si imposible)
+    poda_disponibilidad_profesores,                      
+    poda_capacidad_anio,
     findall(A, asignatura(A, _, _), Asignaturas),
     expandir_asignaturas(Asignaturas, Slots),
     asignar_slots(Slots, [], [], [], [], Asignaciones).
 
-% validar_viabilidad/0
-%   Falla inmediatamente si alguna asignatura no tiene suficientes opciones
-%   de (profesor, día, bloque) para cubrir su frecuencia.
-validar_viabilidad :-
-    findall(asig_freq(A, F),
-            (asignatura(A, _, F)),
-            AsigsFreqs),
-    validar_lista(AsigsFreqs).
+% poda_disponibilidad_profesores/0
+%   Cada asignatura necesita al menos tantas ternas profesor-día-bloque como
+%   indique su frecuencia. No comprueba conflictos entre asignaturas.
+poda_disponibilidad_profesores :-
+    findall(asig_freq(A, F), asignatura(A, _, F), AsigsFreqs),
+    poda_disponibilidad_lista(AsigsFreqs).
 
-validar_lista([]).
-validar_lista([asig_freq(A, F)|Resto]) :-
+poda_disponibilidad_lista([]).
+poda_disponibilidad_lista([asig_freq(A, F)|Resto]) :-
+    opciones_asignatura(A, Opciones),
+    length(Opciones, Disponibles),
+    Disponibles >= F,
+    poda_disponibilidad_lista(Resto).
+
+% opciones_asignatura(+Asignatura, -Opciones)
+%   Todas las ternas Profesor-Día-Bloque que puede usar la asignatura.
+%   La comparten las dos podas, opciones_slot/3 y la justificación.
+opciones_asignatura(Asignatura, Opciones) :-
     findall(P-Dia-Bloque,
-            (   profesor(P, A),
+            (   profesor(P, Asignatura),
                 disponibilidad(P, Dia, Bloque),
                 dia(Dia),
                 bloque(Bloque, _, _)
             ),
-        Opciones),
-    length(Opciones, Disponibles),
-    Disponibles >= F,
-    validar_lista(Resto).
+            Opciones).
+
+% poda_capacidad_anio/0
+%   Dos asignaturas del mismo año no pueden usar la misma celda (día, bloque),
+%   así que todos sus slots deben caber en las celdas que pueden alcanzar
+%   sus profesores. Falla antes del backtracking cuando no caben.
+poda_capacidad_anio :-
+    findall(Anio, (asignatura(A, _, _), anio_de(A, Anio)), Anios0),
+    sort(Anios0, Anios),
+    maplist(capacidad_anio, Anios).
+
+capacidad_anio(Anio) :-
+    findall(F, (asignatura(A, _, F), anio_de(A, Anio)), Frecuencias),
+    sum_list(Frecuencias, Slots),
+    findall(Dia-Bloque,
+            (   asignatura(A, _, _),
+                anio_de(A, Anio),
+                opciones_asignatura(A, Opciones),
+                member(_-Dia-Bloque, Opciones)
+            ),
+            Celdas0),
+    sort(Celdas0, Celdas),
+    length(Celdas, N),
+    Slots =< N.
 
 % expandir_asignaturas(+Asignaturas, -Slots)
 %   Convierte la lista de asignaturas en una lista de slots a llenar.
@@ -130,23 +158,12 @@ anio_de(Asignatura, Asignatura) :- \+ anio_escolar(Asignatura, _).
 %   Primero las opciones en la franja preferida del año, luego el resto.
 %   Se calcula una vez y se reutiliza en cada paso del backtracking.
 opciones_slot(Asignatura, Anio, Opciones) :-
-    findall(P-Dia-Bloque,
-        (   profesor(P, Asignatura),
-            disponibilidad(P, Dia, Bloque),
-            dia(Dia),
-            bloque(Bloque, _, _),
-            es_preferido(Anio, Dia, Bloque)
-        ),
-        Preferidas),
-    findall(P-Dia-Bloque,
-        (   profesor(P, Asignatura),
-            disponibilidad(P, Dia, Bloque),
-            dia(Dia),
-            bloque(Bloque, _, _),
-            \+ es_preferido(Anio, Dia, Bloque)
-        ),
-        Otras),
+    opciones_asignatura(Asignatura, Todas),
+    partition(opcion_preferida(Anio), Todas, Preferidas, Otras),
     append(Preferidas, Otras, Opciones).
+
+opcion_preferida(Anio, _-Dia-Bloque) :-
+    es_preferido(Anio, Dia, Bloque).
 
 % es_preferido(+Anio, +Dia, +Bloque)
 %   Cierto cuando el bloque es de la franja horaria preferida del año.

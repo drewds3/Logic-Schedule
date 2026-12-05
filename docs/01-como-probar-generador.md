@@ -33,31 +33,31 @@ Para ver también la **justificación** de cada asignatura (por qué se colocó 
 ?- ejecutar_justificado.
 ```
 
-La justificación se muestra **una vez por asignatura** (no por cada frecuencia):
+La justificación se muestra **una línea por clase**, con el motivo de su colocación (franja preferida del año y si fue el primer hueco libre según el orden de preferencia):
 
 ```
-Matemáticas (matematicas)
-
-  Requisitos:
-    - Profesores de la asignatura: [prof1, prof7]
-    - Año escolar: primero (grupo único del año)
-    - Prioridad de horario: manana (bloques 1-3 = mañana, 4-6 = tarde)
-    - Disponibilidad total (todos los profesores): 18 bloque(s)
-      lunes bloque 1
-      lunes bloque 2
-      ...
-    - Frecuencia semanal requerida: 3
-
-  Elección realizada:
-    - Bloques asignados: 3 de 18 disponible(s)
-    - Profesores elegidos son correctos: true
-    - Frecuencia cumplida: 3 de 3 requerido
-    - Días diferentes: 2 (máximo 2 clases por asignatura y día)
-    - Prioridad respetada: sí (todos los bloques en la franja preferida)
+Matemáticas (matematicas) — primero, preferencia manana, frecuencia 3/3
+  Profesores posibles: [prof1,prof7]
+  Matemáticas | prof1 | a1 | lunes bloque 1 (09:15 - 10:35) | manana preferida, primer hueco libre
+  Matemáticas | prof1 | a1 | lunes bloque 2 (10:40 - 12:00) | manana preferida, primer hueco libre
+  Matemáticas | prof1 | a1 | martes bloque 1 (09:15 - 10:35) | manana preferida, primer hueco libre
 ```
 
 Luego se listan las **coincidencias de día y bloque** entre asignaturas diferentes que usan aulas distintas:
 
 ```
-  Matemáticas (matematicas) y Programación (programacion) comparten lunes bloque 1: Matemáticas en a1, Programación en a2.
+  Física (fisica) y Matemáticas (matematicas) comparten lunes bloque 1: Física en a2, Matemáticas en a1.
+```
+
+Y cierra con un **resumen calculado sobre el horario**:
+
+```
+--- Resumen (calculado sobre el horario) ---
+  Frecuencias cumplidas: 8 de 8 asignaturas
+  Conflicto de profesor: no
+  Conflicto de aula: no
+  Conflicto de año: no
+  Almuerzo (3 y 4 del mismo año): no
+  Más de 2 clases de una asignatura en un día: no
+  Clases en franja preferida: 16 de 16
 ```

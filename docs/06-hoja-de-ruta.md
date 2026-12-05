@@ -6,7 +6,7 @@
 
 - [x] Motor de generación de horarios ejecutado desde consola
 - [x] Representación de profesores, asignaturas, aulas y disponibilidades
-- [x] Relación profesor → asignatura (1:1)
+- [x] Cada profesor imparte una sola asignatura; una asignatura puede tener varios profesores
 - [x] Generación de asignaciones de profesor, aula, día y bloque horario
 - [x] Comprobación de restricciones obligatorias
 - [x] Construir un horario completo cuando exista una solución
@@ -20,7 +20,7 @@
 - [x] Justificación de asignaciones
 - [x] Documentar el proyecto y actualizar el readme
 
-### Fase 3 — Ampliar el motor (en desarrollo)
+### Fase 3 — Ampliar el motor (completada)
 
 - [x] Adición de año escolar y restricciones correspondientes
 - [x] Adición de horario de almuerzo
@@ -28,7 +28,8 @@
 - [x] Varios profesores por asignatura
 - [x] Otras restricciones lógicas menores
 - [x] Documentar todas las reglas y restricciones actuales
-- [ ] Diagnóstico de causas frecuentes de imposibilidad
+- [x] Revisión de bugs, casos complejos y casos false
+- [x] Actualizar tests, documentación y comentarios
 
 ### Fase 4 — Persistencia con SQLite
 

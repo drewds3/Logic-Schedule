@@ -19,7 +19,7 @@ Logic Schedule/
 ### `prolog/dominio/`
 - `calendario.pl` — días (lunes a viernes) y bloques horarios (6 bloques de 80′ + 5′, 09:15–17:40)
 - `asignaturas.pl` — asignaturas con frecuencia semanal (1–3)
-- `profesores.pl` — profesores (relación 1:1 con asignatura) y disponibilidad restringida
+- `profesores.pl` — profesores (cada uno imparte una sola asignatura; una asignatura puede tener hasta 3) y disponibilidad restringida
 - `aulas.pl` — aulas (hasta 9, sin capacidad ni equipamiento especial)
 - `cargar_dominio.pl` — carga todos los módulos de dominio de un golpe
 
@@ -28,4 +28,4 @@ Logic Schedule/
 - `salida.pl` — presentación del horario por consola (`ejecutar`, `ejecutar_justificado`)
 
 ### `prolog/explicaciones/`
-- `justificacion.pl` — justificación de cada asignatura: requisitos, elección realizada y coincidencias de día-bloque con aulas distintas
+- `justificacion.pl` — justificación por clase con el motivo de su colocación, resumen calculado y coincidencias de día-bloque con aulas distintas

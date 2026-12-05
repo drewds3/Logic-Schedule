@@ -1,16 +1,13 @@
 % -----------------------------------------------------------------------------
-% Módulo de explicaciones para Logic Schedule (fase 3).
+% Módulo de explicaciones para Logic Schedule
 %
-% Justificación del horario generado, organizada por asignatura. Para cada
-% una se muestran:
-%   - Requisitos: profesor, disponibilidad total del profesor, frecuencia
-%     semanal requerida.
-%   - Elección realizada: cuántos bloques se usaron del total disponible,
-%     confirmación de que el profesor es el correcto y que la frecuencia se
-%     cumplió.
+% Justifica la distribución del horario: una línea por clase con el motivo de
+% su colocación (franja preferida del año y si fue el primer hueco libre en el
+% momento de asignarla). Cierra con un resumen calculado sobre el horario y
+% las coincidencias de día y bloque.
 %
-% Luego se lista qué asignaturas coinciden en el mismo día y bloque, con
-% aulas distintas (sin conflicto de aula).
+% Requiere cargar antes prolog/motor/generador.pl: usa es_preferido/3,
+% opciones_slot/3 y anio_de/2.
 % -----------------------------------------------------------------------------
 
 :- use_module(library(lists)).
@@ -20,48 +17,35 @@
 % -----------------------------------------------------------------------------
 
 % justificar_horario(+Asignaciones)
-%   Imprime la justificación completa del horario: una entrada por asignatura
-%   con requisitos y elección, seguida de coincidencias de día-bloque entre
-%   asignaturas diferentes.
+%   Imprime la justificación de cada clase y un resumen verificado.
 justificar_horario([]) :-
+    !,
     writeln('No hay asignaciones que justificar.').
 justificar_horario(Asignaciones) :-
     writeln('=== JUSTIFICACIÓN DEL HORARIO ==='),
     nl,
-    length(Asignaciones, Total),
-    format('Total de asignaciones: ~d~n', [Total]),
-    nl,
-    writeln('--- Detalle por asignatura ---'),
     agrupar_por_asignatura(Asignaciones, Grupos),
-    maplist(mostrar_asignatura, Grupos),
+    maplist(mostrar_grupo(Asignaciones), Grupos),
     nl,
     writeln('--- Coincidencias de día y bloque ---'),
     mostrar_coincidencias(Asignaciones),
     nl,
-    writeln('--- Resumen de restricciones cumplidas ---'),
-    format('  1. Cada asignatura se asignó exactamente su frecuencia semanal.~n'),
-    format('  2. Ningún profesor da dos clases el mismo día y bloque.~n'),
-    format('  3. Ningún aula alberga dos clases el mismo día y bloque.~n'),
-    format('  4. Todas las asignaciones respetan la disponibilidad del profesor.~n'),
-    format('  5. Cada profesor es el único que imparte su asignatura asignada.~n'),
-    format('  6. Dos asignaturas de un mismo año no coinciden en día y bloque.~n'),
-    format('  7. Dos asignaturas de un mismo año no van en bloques 3 y 4 seguidos.~n'),
-    format('  8. Máximo 2 clases de una misma asignatura en un mismo día.~n'),
-    format('  9. Prioridad de horario por año escolar (no es una restricción dura).~n').
+    mostrar_resumen(Asignaciones).
 
 % -----------------------------------------------------------------------------
-% Agrupación por asignatura
+% Detalle por asignatura
 % -----------------------------------------------------------------------------
 
 % agrupar_por_asignatura(+Asignaciones, -Grupos)
 %   Grupos: lista de asignatura_info(Asignatura, Profesores, Nombre, Frecuencia,
 %   Anio, AsignacionesLista).
 agrupar_por_asignatura(Asignaciones, Grupos) :-
-    findall(A, (member(asignar(A, _, _, _, _), Asignaciones)), AsignaturasSinRepetir),
-    list_to_set(AsignaturasSinRepetir, Asignaturas),
+    findall(A, member(asignar(A, _, _, _, _), Asignaciones), SinRepetir),
+    list_to_set(SinRepetir, Asignaturas),
     maplist(agrupar_una(Asignaciones), Asignaturas, Grupos).
 
-agrupar_una(Asignaciones, A, asignatura_info(A, Profesores, Nombre, Frecuencia, Anio, ListaAsig)) :-
+agrupar_una(Asignaciones, A,
+            asignatura_info(A, Profesores, Nombre, Frecuencia, Anio, ListaAsig)) :-
     findall(P, profesor(P, A), Profesores),
     asignatura(A, Nombre, Frecuencia),
     anio_de(A, Anio),
@@ -71,76 +55,80 @@ agrupar_una(Asignaciones, A, asignatura_info(A, Profesores, Nombre, Frecuencia, 
             ),
             ListaAsig).
 
-% -----------------------------------------------------------------------------
-% Mostrar una asignatura (una única vez)
-% -----------------------------------------------------------------------------
-
-mostrar_asignatura(asignatura_info(Asignatura, Profesores, Nombre, Frecuencia, Anio, ListaAsig)) :-
-    format('~w (~w)~n', [Nombre, Asignatura]),
-    nl,
-    format('  Requisitos:~n'),
-    format('    - Profesores de la asignatura: ~w~n', [Profesores]),
-    format('    - Año escolar: ~w (grupo único del año)~n', [Anio]),
-    (   prioridad_anio(Anio, Momento)
-    ->  format('    - Prioridad de horario: ~w (bloques 1-3 = mañana, 4-6 = tarde)~n', [Momento])
-    ;   format('    - Prioridad de horario: sin preferencia definida~n', [])
-    ),
-    findall(Dia-Bloque, (member(P, Profesores), disponibilidad(P, Dia, Bloque)), Opciones),
-    length(Opciones, TotalDisponibles),
-    format('    - Disponibilidad total (todos los profesores): ~d bloque(s) ~n', [TotalDisponibles]),
-    mostrar_lista_disponibilidad(Opciones),
-    format('    - Frecuencia semanal requerida: ~d~n', [Frecuencia]),
-    nl,
-    format('  Elección realizada:~n'),
+% mostrar_grupo(+Asignaciones, +Grupo)
+mostrar_grupo(Asignaciones,
+              asignatura_info(A, Profesores, Nombre, Frecuencia, Anio, ListaAsig)) :-
     length(ListaAsig, Usados),
-    format('    - Bloques asignados: ~d de ~d disponible(s)~n', [Usados, TotalDisponibles]),
-    profesores_elegidos_ok(ListaAsig, Profesores, Ok),
-    format('    - Profesores elegidos son correctos: ~w~n', [Ok]),
-    format('    - Frecuencia cumplida: ~d de ~d requerido~n', [Usados, Frecuencia]),
-    contar_dias_asignatura(ListaAsig, DiasUsados),
-    length(DiasUsados, NDias),
-    format('    - Días diferentes: ~d (máximo 2 clases por asignatura y día)~n', [NDias]),
-    prioridad_respetada(ListaAsig, Anio, Respeto),
-    (   Respeto = si
-    ->  format('    - Prioridad respetada: sí (todos los bloques en la franja preferida)~n')
-    ;   Respeto = no
-    ->  format('    - Prioridad respetada: no (algunos bloques fuera de la franja preferida)~n')
-    ;   Respeto = na
-    ->  format('    - Prioridad respetada: no aplica (sin preferencia definida para este año)~n')
+    (   prioridad_anio(Anio, Momento)
+    ->  format('~w (~w) — ~w, preferencia ~w, frecuencia ~d/~d~n',
+               [Nombre, A, Anio, Momento, Usados, Frecuencia])
+    ;   format('~w (~w) — ~w, sin preferencia, frecuencia ~d/~d~n',
+               [Nombre, A, Anio, Usados, Frecuencia])
     ),
+    format('  Profesores posibles: ~w~n', [Profesores]),
+    forall(member(Asig, ListaAsig), mostrar_clase(Asignaciones, Nombre, Asig)),
     nl.
 
-profesores_elegidos_ok(ListaAsig, Profesores, si) :-
-    \+ ( member(asignar(_, P, _, _, _), ListaAsig),
-         \+ member(P, Profesores) ).
-profesores_elegidos_ok(_, _, no).
+% mostrar_clase(+Asignaciones, +Nombre, +Asig)
+mostrar_clase(Asignaciones, Nombre, asignar(A, Profesor, Aula, Dia, Bloque)) :-
+    bloque(Bloque, Inicio, Fin),
+    Asig = asignar(A, Profesor, Aula, Dia, Bloque),
+    prefijo_hasta(Asignaciones, Asig, Prefijo),
+    razon_clase(Prefijo, Asig, Razon),
+    format('  ~w | ~w | ~w | ~w bloque ~d (~a - ~a) | ~w~n',
+           [Nombre, Profesor, Aula, Dia, Bloque, Inicio, Fin, Razon]).
 
-prioridad_respetada([], _, na).
-prioridad_respetada(ListaAsig, Anio, Respeto) :-
+% prefijo_hasta(+Asignaciones, +Asig, -Prefijo)
+%   La lista de salida está en orden de asignación: Prefijo son las clases
+%   que ya estaban puestas cuando se asignó Asig.
+prefijo_hasta([X|_], X, []) :- !.
+prefijo_hasta([Y|Ys], X, [Y|Ps]) :- prefijo_hasta(Ys, X, Ps).
+
+% razon_clase(+Prefijo, +Asig, -Razon)
+%   La franja se decide con es_preferido/3, la única definición de la regla.
+razon_clase(Prefijo, asignar(A, _, _, Dia, Bloque), Razon) :-
+    once(anio_de(A, Anio)),
     (   prioridad_anio(Anio, Momento)
-    ->  prioridad_respetada_bloques(ListaAsig, Momento, Respeto)
-    ;   Respeto = na
-    ).
-
-prioridad_respetada_bloques([], _, si).
-prioridad_respetada_bloques([asignar(_, _, _, _, Bloque)|Resto], Momento, Respeto) :-
-    (   Momento = manana, Bloque >= 1, Bloque =< 3
-    ;   Momento = tarde,  Bloque >= 4, Bloque =< 6
+    ->  (   es_preferido(Anio, Dia, Bloque)
+        ->  Zona = preferida
+        ;   Zona = alternativa
+        )
+    ;   Momento = sin_preferencia,
+        Zona = sin_preferencia
     ),
-    prioridad_respetada_bloques(Resto, Momento, Respeto).
-prioridad_respetada_bloques([_|Resto], Momento, no) :-
-    prioridad_respetada_bloques(Resto, Momento, no).
+    (   primer_hueco(Prefijo, A, Anio, Dia, Bloque)
+    ->  Orden = 'primer hueco libre'
+    ;   Orden = 'hueco posterior'
+    ),
+    format(atom(Razon), '~w ~w, ~w', [Momento, Zona, Orden]).
 
-mostrar_lista_disponibilidad([]).
-mostrar_lista_disponibilidad([Dia-Bloque|Resto]) :-
-    format('      ~w bloque ~d~n', [Dia, Bloque]),
-    mostrar_lista_disponibilidad(Resto).
+% primer_hueco(+Prefijo, +Asignatura, +Anio, +Dia, +Bloque)
+%   Cierto si la celda era la primera opción libre al asignarla. La comparación
+%   va fuera de once/1: dentro siempre encontraría la propia celda y daría sí.
+primer_hueco(Prefijo, Asignatura, Anio, Dia, Bloque) :-
+    opciones_slot(Asignatura, Anio, Opciones),
+    once(( member(P-D-B, Opciones),
+           opcion_libre(Prefijo, Asignatura, Anio, P-D-B)
+         )),
+    D == Dia,
+    B == Bloque.
 
-% contar_dias_asignatura(+ListaAsignaciones, -Dias)
-%   Lista de días distintos en los que la asignatura tiene clase.
-contar_dias_asignatura(ListaAsignaciones, Dias) :-
-    findall(Dia, member(asignar(_, _, _, Dia, _), ListaAsignaciones), DiasConRepetir),
-    list_to_set(DiasConRepetir, Dias).
+opcion_libre(Prefijo, Asignatura, Anio, P-Dia-Bloque) :-
+    \+ member(asignar(_, P, _, Dia, Bloque), Prefijo),
+    \+ ocupada_anio(Prefijo, Anio, Dia, Bloque),
+    (   Bloque =:= 3 -> \+ ocupada_anio(Prefijo, Anio, Dia, 4)
+    ;   Bloque =:= 4 -> \+ ocupada_anio(Prefijo, Anio, Dia, 3)
+    ;   true
+    ),
+    findall(_, member(asignar(Asignatura, _, _, Dia, _), Prefijo), L),
+    length(L, N),
+    N < 2,
+    aula(Aula),
+    \+ member(asignar(_, _, Aula, Dia, Bloque), Prefijo).
+
+ocupada_anio(Asignaciones, Anio, Dia, Bloque) :-
+    member(asignar(A, _, _, Dia, Bloque), Asignaciones),
+    anio_de(A, Anio).
 
 % -----------------------------------------------------------------------------
 % Coincidencias de día y bloque entre asignaturas diferentes
@@ -172,10 +160,65 @@ mostrar_una_coincidencia(A1, A2, Dia, Bloque, Asignaciones) :-
            [N1, A1, N2, A2, Dia, Bloque, N1, Aula1, N2, Aula2]).
 
 % -----------------------------------------------------------------------------
+% Resumen calculado sobre el horario
+% -----------------------------------------------------------------------------
+
+mostrar_resumen(Asignaciones) :-
+    writeln('--- Resumen (calculado sobre el horario) ---'),
+    findall(A-F, asignatura(A, _, F), Asigs),
+    findall(A,
+            (   member(A-F, Asigs),
+                findall(_, member(asignar(A, _, _, _, _), Asignaciones), L),
+                length(L, F)
+            ),
+            Cumplidas),
+    length(Asigs, NA),
+    length(Cumplidas, NC),
+    format('  Frecuencias cumplidas: ~d de ~d asignaturas~n', [NC, NA]),
+    estado('Conflicto de profesor',
+           ( select(asignar(_, P, _, D, B), Asignaciones, R),
+             member(asignar(_, P, _, D, B), R) )),
+    estado('Conflicto de aula',
+           ( select(asignar(_, _, Aula, D, B), Asignaciones, R),
+             member(asignar(_, _, Aula, D, B), R) )),
+    estado('Conflicto de año',
+           ( select(asignar(A1, _, _, D, B), Asignaciones, R),
+             member(asignar(A2, _, _, D, B), R),
+             anio_de(A1, Anio1), anio_de(A2, Anio2),
+             Anio1 == Anio2, A1 \= A2 )),
+    estado('Almuerzo (3 y 4 del mismo año)',
+           ( member(asignar(A1, _, _, D, 3), Asignaciones),
+             member(asignar(A2, _, _, D, 4), Asignaciones),
+             anio_de(A1, Anio1), anio_de(A2, Anio2),
+             Anio1 == Anio2, A1 \= A2 )),
+    estado('Más de 2 clases de una asignatura en un día',
+           ( member(asignar(A, _, _, D, _), Asignaciones),
+             findall(_, member(asignar(A, _, _, D, _), Asignaciones), L),
+             length(L, N), N > 2 )),
+    findall(Bloque,
+            ( member(asignar(A, _, _, _, Bloque), Asignaciones),
+              anio_de(A, Anio),
+              es_preferido(Anio, _, Bloque)
+            ),
+            Preferidos),
+    length(Asignaciones, Total),
+    length(Preferidos, NP),
+    format('  Clases en franja preferida: ~d de ~d~n', [NP, Total]).
+
+% estado(+Nombre, +Goal)
+%   Imprime 'sí' si Goal tiene alguna solución, 'no' si no tiene ninguna.
+estado(Nombre, Goal) :-
+    (   call(Goal)
+    ->  Valor = 'sí'
+    ;   Valor = 'no'
+    ),
+    format('  ~w: ~w~n', [Nombre, Valor]).
+
+% -----------------------------------------------------------------------------
 % Ejemplo de uso:
 %
 %   ?- [prolog/dominio/cargar_dominio].
 %   ?- [prolog/motor/generador].
 %   ?- [prolog/explicaciones/justificacion].
 %   ?- generar_horario(H), justificar_horario(H).
-% -----------------------------------------------------------------------------
+% ----------------------------------------------------------------------------

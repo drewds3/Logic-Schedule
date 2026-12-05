@@ -53,11 +53,7 @@ setup_dominio(mi_caso) :-
 dominio_espera_solucion(mi_caso, true).   % o false si no debe haber solución
 ```
 
-Y añade el dominio a la lista `dominios_test/1`:
-
-```prolog
-dominios_test([valido, imposible, estres, conflictos, limitada, mi_caso]).
-```
+(Opcional) Añade el nombre a `dominios_test/1` para llevar un inventario. Esa lista no la consulta ningún test, así que no sustituye a los dos pasos siguientes.
 
 ## 3. Añadir el test plunit (opcional)
 
@@ -111,6 +107,6 @@ swipl -q -f tests/prolog/test_generador.pl -g 'plunit_generador:run_tests_valido
 2. En `test_generador.pl`:
    - Añadir `setup_dominio(mi_caso) :- ...`.
    - Añadir `dominio_espera_solucion(mi_caso, true).`.
-   - Añadir `mi_caso` a `dominios_test/1`.
+   - (Opcional) Añadir `mi_caso` a `dominios_test/1` como inventario.
    - Añadir `test(dominio_mi_caso_cumple_todo) :- probar_dominio(mi_caso).`.
 3. Ejecutar `run_tests` y verificar que pasa.

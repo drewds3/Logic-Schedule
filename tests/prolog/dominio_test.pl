@@ -1,6 +1,7 @@
 % -----------------------------------------------------------------------------
 % Hechos de dominio para los tests del generador (caso válido).
-% Equivalente a los datos de ejemplo de prolog/dominio/.
+% Subconjunto inspirado en los datos de ejemplo de prolog/dominio/: cuatro
+% asignaturas y profesores renombrados.
 % Los profesores tienen disponibilidad tanto en mañana (bloques 1-3) como en
 % tarde (bloques 4-6) para que el motor decida dónde colocar cada asignatura
 % según la prioridad de su año escolar.

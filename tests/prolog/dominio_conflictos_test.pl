@@ -29,7 +29,6 @@ anio_escolar(a5, tercero).
 prioridad_anio(primero, manana).
 prioridad_anio(tercero, manana).
 prioridad_anio(segundo, tarde).
-prioridad_anio(cuarto, tarde).
 
 profesor(pa1, a1). profesor(pa2, a2). profesor(pa3, a3).
 profesor(pa4, a4). profesor(pa5, a5).
